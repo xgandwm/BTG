@@ -123,7 +123,7 @@
   .row>label{flex:none; width:72px; color:var(--ink-2); font-size:13px}
   .row input[type="text"], .row select, .row textarea{min-width:0}   /* 允许收缩，防止把行尾按钮挤出卡片 */
   /* number 输入去掉自带上下箭头：占宽度且挤压数值显示（如画布尺寸 1080 被截成 1） */
-  .comp-panel input[type="number"]{appearance:textfield; -moz-appearance:textfield}
+  .comp-panel input[type="number"]{appearance:textfield; -moz-appearance:textfield; min-width:0}
   .comp-panel input[type="number"]::-webkit-outer-spin-button,
   .comp-panel input[type="number"]::-webkit-inner-spin-button{-webkit-appearance:none; margin:0}
   .row .val{
@@ -672,12 +672,12 @@
     <div class="txt-prev"><canvas id="cvTxtPrev" width="240" height="320"></canvas><div class="tpt">当前文字框</div></div>
     <div class="group">
       <div class="gt">画布</div>
-      <div class="row">
-        <label>尺寸</label>
-        <input type="number" id="compW" value="1080" min="64" max="4096" style="flex:1; min-width:56px">
-        <span style="color:var(--ink-2)">×</span>
-        <input type="number" id="compH" value="1520" min="64" max="4096" style="flex:1; min-width:56px">
-        <button type="button" id="btnCompSize" style="flex:none; padding:7px 10px">应用</button>
+      <div class="row" style="gap:6px">
+        <label style="width:44px">尺寸</label>
+        <input type="number" id="compW" value="1080" min="64" max="4096" style="flex:1 1 0; width:0; min-width:0; padding-left:6px; padding-right:6px">
+        <span style="color:var(--ink-2); flex:none">×</span>
+        <input type="number" id="compH" value="1520" min="64" max="4096" style="flex:1 1 0; width:0; min-width:0; padding-left:6px; padding-right:6px">
+        <button type="button" id="btnCompSize" style="flex:none; padding:7px 8px; font-size:12px">应用</button>
       </div>
       <div class="row">
         <label>底色</label>
@@ -694,7 +694,7 @@
           <option value="#ede7f6">淡紫</option>
           <option value="custom">自定义…</option>
         </select>
-        <input type="color" id="compBgColor" value="#ffffff" title="自定义底色" style="flex:none; width:36px; height:32px; padding:2px; border:1px solid var(--line); border-radius:8px; background:var(--card); cursor:pointer">
+        <input type="color" id="compBgColor" value="#ffffff" title="自定义底色" style="flex:none; width:36px; height:32px; padding:2px; border:1px solid var(--line); border-radius:8px; background:var(--card); cursor:pointer; display:none">
       </div>
     </div>
 
@@ -714,7 +714,7 @@
         <label>框线颜色</label>
         <input type="color" id="frameLineColor" value="#000000" style="width:34px; padding:0">
       </div>
-      <div class="hint" id="frameHint">点击画布落下顶点围成多边形（虚线显示），双击闭合一个框，可连续画多个；选中框后上传的图片只显示在框内，出框部分被裁掉。线宽与颜色作用于选中框，未选中框时用于新画的框；0 线宽 = 纯裁剪形状无可见边线。旋转图片后框内出现缺口时，选中该框用「缺口填充」补色。</div>
+      <div class="hint" id="frameHint">画框：第一次按下即出现第一个顶点；按住拖动时显示直线橡皮筋，拖到想要的位置松手，该处成为下一个顶点；再按下时自动从上一个顶点连出直线，逐段画完双击（或「闭合当前框」按钮）闭合。可连续画多个。选中框后上传的图片只显示在框内，出框部分被裁掉。线宽与颜色作用于选中框，未选中框时用于新画的框；0 线宽 = 纯裁剪形状无可见边线。旋转图片后框内出现缺口时，选中该框用「缺口填充」补色。</div>
       <div id="frameList"></div>
       <div class="btns" id="frameSelBtns" style="display:none">
         <button id="btnFrameDel" class="ghost" style="flex:1">删除当前框</button>
@@ -2508,6 +2508,10 @@
    'alignH','alignV','bgTransparent','bgColor','borderColor','width','height'].forEach(function(id){
     $(id).addEventListener('input', render);
   });
+  // Android WebView 颜色选择器常只触发 change → 取色器补 change 监听（重复触发 render 无害）
+  ['color','shadowColor','bgColor','borderColor'].forEach(function(id){
+    $(id).addEventListener('change', render);
+  });
 
   ['tailOn','tailShape','shape','spikeDir','spikeHalf'].forEach(function(id){
     $(id).addEventListener('change', function(){ syncMode(); render(); });
@@ -2759,7 +2763,8 @@
              F: comp.frames.map(function(f){ return { id: f.id, w: f.w, color: f.color,
                  fill: f.fill, fillColor: f.fillColor,
                  pts: f.pts.map(function(p){ return { x: p.x, y: p.y }; }) }; }),
-             AF: comp.actFrame };
+             AF: comp.actFrame,
+             FD: comp.frameDraw ? { pts: comp.frameDraw.pts.map(function(p){ return { x: p.x, y: p.y }; }) } : null };
   }
   function pushSnap(sn){
     hist.undo.push(sn || snapAll());
@@ -2774,13 +2779,18 @@
         fill: f.fill, fillColor: f.fillColor,
         pts: f.pts.map(function(p){ return { x: p.x, y: p.y }; }) }; });
     comp.actFrame = sn.AF >= 0 && sn.AF < comp.frames.length ? sn.AF : -1;
+    comp.frameDraw = sn.FD ? { pts: sn.FD.pts.map(function(p){ return { x: p.x, y: p.y }; }),
+                               hover: null, guide: null } : null;   // 画框中的顶点也随历史回退
     renderFrameList();
+    syncFrameBtns();
     $('compW').value = comp.W; $('compH').value = comp.H;
     var sel = $('compBg');
     var vals = Array.prototype.map.call(sel.options, function(o){ return o.value; });
     if (comp.bg === null) sel.value = 'transparent';
     else if (vals.indexOf(comp.bg) >= 0) sel.value = comp.bg;
     else { sel.value = 'custom'; compBgCustom = comp.bg; }
+    if (typeof syncBgPicker === 'function') syncBgPicker();
+    $('compBgColor').value = comp.bg === null ? '#ffffff' : (comp.bg || '#ffffff');
     // 撤销后仍停留在裁剪界面：会话保留，旧选区随图层回退已失效 → 重置后可继续画
     if (comp.crop && layers[comp.crop.li]){
       var l0 = layers[comp.crop.li];
@@ -3019,6 +3029,7 @@
         });
       }
     });
+    drawGuide(ctx, comp.ptGuide);                    // 拖顶点编辑时的对齐辅助线
     var fd = comp.frameDraw;
     if (fd){
       drawGuide(ctx, fd.guide);
@@ -3420,21 +3431,16 @@
       compDrag = { mode: 'cropNew', p0: p, r0: null };
       return;
     }
-    // 画框模式：点击落点，双击（或按钮）闭合一个框（可连续画多个）
+    // 画框模式（逐段拖拽定顶点）：无顶点时按下即落第一个顶点；已有顶点时按下只记手势，
+    // 拖动期间仅显示「上一顶点 → 手指」的直线橡皮筋，松手才落下新顶点
     if (comp.mode === 'frame'){
-      var fd = comp.frameDraw;
-      var now2 = Date.now();
-      if (now2 - lastPolyClick.t < 350 && dist(p, lastPolyClick) < 14 && fd.pts.length >= 3){
-        if (closeFrameCur()){
-          syncFrameBtns();
-          compMsg('框 ' + (comp.actFrame + 1) + ' 已闭合（' + comp.frames[comp.actFrame].pts.length + ' 个顶点），可继续画下一个框');
-        }
-      } else {
-        var sp = snapGuide(p, fd.pts);             // 与已落顶点水平/垂直对齐时吸附
-        fd.pts.push(sp.p);
-        fd.guide = sp.g;
-        lastPolyClick = { t: now2, x: sp.p.x, y: sp.p.y };
+      var sp0 = snapGuide(p, comp.frameDraw.pts);
+      if (comp.frameDraw.pts.length === 0){
+        pushSnap();                                // 每落一个顶点记一步，撤销可逐点回退
+        comp.frameDraw.pts.push(sp0.p);            // 第一个顶点：按下即出现
+        comp.frameDraw.guide = sp0.g;
       }
+      comp.framePress = {};
       drawComp();
       return;
     }
@@ -3483,7 +3489,8 @@
   });
   cvC.addEventListener('pointermove', function(e){
     if (ptouch.has(e.pointerId)) ptouch.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (ptouch.size >= 2 && pan0){                   // 双指平移视角
+    if (ptouch.size >= 2 && pan0){                   // 双指平移视角（同时取消画框手势）
+      comp.framePress = null;
       var pn = panUpdate();
       view.ox = pan0.ox + (pn.mx - pan0.s.mx);
       view.oy = pan0.oy + (pn.my - pan0.s.my);
@@ -3504,7 +3511,7 @@
         cvC.style.cursor = 'crosshair';
         return;
       }
-      if (comp.mode === 'frame'){                    // 画框模式：橡皮筋跟随（带水平/垂直吸附）
+      if (comp.mode === 'frame'){                    // 画框模式：直线橡皮筋跟手（按住或悬停都一样，带吸附）
         var fq = compPt(e);
         var sp = snapGuide(fq, comp.frameDraw.pts);
         comp.frameDraw.hover = sp.p;
@@ -3549,7 +3556,10 @@
       cropDragMove(d, p);
     } else if (d.mode === 'framePt'){
       if (!d.snap){ d.snap = snapAll(); }
-      comp.frames[comp.actFrame].pts[d.fi] = p;      // 顶点跟手改形状
+      var others = comp.frames[comp.actFrame].pts.filter(function(_, i){ return i !== d.fi; });
+      var sp5 = snapGuide(p, others);                // 与其他顶点水平/垂直对齐时吸附（排除自身）
+      comp.frames[comp.actFrame].pts[d.fi] = sp5.p;  // 顶点跟手改形状
+      comp.ptGuide = sp5.g;
     } else if (d.mode === 'frameMove'){
       if (!d.snap){ d.snap = snapAll(); }
       var dx = p.x - d.p0.x, dy = p.y - d.p0.y;
@@ -3561,18 +3571,44 @@
     cvC.addEventListener(ev, function(e){
       ptouch.delete(e.pointerId);
       if (ptouch.size < 2) pan0 = null;
+      if (comp.mode === 'frame' && comp.framePress && ev === 'pointerup'){   // 画框：松手才定顶点
+        var fp = comp.framePress;
+        comp.framePress = null;
+        var now = Date.now();
+        var up = compPt(e);
+        if (now - lastPolyClick.t < 350 && dist(up, lastPolyClick) < 14 && comp.frameDraw.pts.length >= 3){
+          if (closeFrameCur()){                               // 双击 → 闭合已落顶点的框
+            syncFrameBtns();
+            compMsg('框 ' + (comp.actFrame + 1) + ' 已闭合（' + comp.frames[comp.actFrame].pts.length + ' 个顶点），可继续画下一个框');
+          }
+        } else {
+          var sp4 = snapGuide(up, comp.frameDraw.pts);
+          var lp2 = comp.frameDraw.pts[comp.frameDraw.pts.length - 1];
+          if (!lp2 || dist(sp4.p, lp2) >= 2){                 // 与上一顶点几乎重合时不落重复点
+            pushSnap();                                       // 每落一个顶点记一步，撤销可逐点回退
+            comp.frameDraw.pts.push(sp4.p);
+            comp.frameDraw.guide = sp4.g;
+          }
+          lastPolyClick = { t: now, x: up.x, y: up.y };
+        }
+        drawComp();
+      } else if (comp.mode === 'frame'){
+        comp.framePress = null;                               // pointercancel：丢弃未松手的顶点
+      }
       if (compDrag && compDrag.mode === 'lasso' && comp.crop){
         if (comp.crop.cur && comp.crop.cur.length >= 3) comp.crop.polys.push(comp.crop.cur);
         comp.crop.cur = null;
         drawComp();
       }
       if (compDrag && compDrag.snap) pushSnap(compDrag.snap);   // 拖动/缩放/旋转确有变更 → 入历史
+      if (comp.ptGuide){ comp.ptGuide = null; drawComp(); }     // 拖顶点结束：清对齐辅助线
       compDrag = null;
     });
   });
   cvC.addEventListener('pointerleave', function(){
     if (comp.crop && comp.crop.hover){ comp.crop.hover = null; drawComp(); }
     if (comp.frameDraw && comp.frameDraw.hover){ comp.frameDraw.hover = null; drawComp(); }
+    if (comp.framePress) comp.framePress = null;              // 手指划出画布：取消本次手势
   });
 
   // ---------- 裁剪 ----------
@@ -3946,22 +3982,30 @@
     compMsg('画布 ' + comp.W + ' × ' + comp.H + ' px');
   });
   var compBgCustom = '#ffffff';                    // 记住自定义取色器的当前值
+  function syncBgPicker(){                         // 自定义色板只在选中「自定义…」时显示
+    $('compBgColor').style.display = $('compBg').value === 'custom' ? '' : 'none';
+  }
   $('compBg').addEventListener('change', function(){
     pushSnap();
     comp.bg = this.value === 'transparent' ? null : (this.value === 'custom' ? compBgCustom : this.value);
+    syncBgPicker();
     drawComp();
   });
-  $('compBgColor').addEventListener('input', function(){
-    compBgCustom = this.value;
-    if ($('compBg').value === 'custom'){ comp.bg = compBgCustom; drawComp(); }
+  // Android WebView 的颜色选择器常只触发 change 不触发 input → 双事件都监听，两头兼容
+  ['input', 'change'].forEach(function(ev){
+    $('compBgColor').addEventListener(ev, function(){
+      compBgCustom = this.value;
+      if ($('compBg').value === 'custom'){ comp.bg = compBgCustom; drawComp(); }
+    });
   });
+  syncBgPicker();
 
   // ---------- 漫画框：面板交互 ----------
   // 把画框模式里未闭合的顶点收尾成一个框（≥3 点；完不成的丢弃）
+  // 顶点在落下时已逐个入撤销历史，闭合本身不再记步
   function closeFrameCur(){
     var fd = comp.frameDraw;
     if (!fd || fd.pts.length < 3) return false;
-    pushSnap();
     var nf = { id: ++comp.frameSeq, w: parseFloat($('frameW').value) || 0,
                color: $('frameLineColor').value || '#000000', pts: fd.pts };
     comp.frames.push(nf);
@@ -4028,6 +4072,7 @@
     }
   });
   $('btnFrameDone').addEventListener('click', function(){
+    comp.framePress = null;                          // 退出画框模式时丢弃未松手的划动
     // 没双击闭合的框在这里自动闭合保存，不会再被丢掉
     var had = closeFrameCur();
     comp.mode = 'normal';
