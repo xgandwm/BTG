@@ -699,6 +699,40 @@
     </div>
 
     <div class="group">
+      <div class="gt">漫画框</div>
+      <div class="btns">
+        <button id="btnFrameDraw" style="flex:1">画框</button>
+        <button id="btnFrameClose" class="ghost" style="flex:1; display:none">闭合当前框</button>
+        <button id="btnFrameDone" class="ghost" style="flex:1; display:none">完成画框</button>
+      </div>
+      <div class="row">
+        <label>框线宽</label>
+        <input type="range" id="frameW" min="0" max="30" value="0" style="flex:1">
+        <span class="val" id="frameWVal">0</span>
+      </div>
+      <div class="row">
+        <label>框线颜色</label>
+        <input type="color" id="frameLineColor" value="#000000" style="width:34px; padding:0">
+      </div>
+      <div class="hint" id="frameHint">点击画布落下顶点围成多边形（虚线显示），双击闭合一个框，可连续画多个；选中框后上传的图片只显示在框内，出框部分被裁掉。线宽与颜色作用于选中框，未选中框时用于新画的框；0 线宽 = 纯裁剪形状无可见边线。旋转图片后框内出现缺口时，选中该框用「缺口填充」补色。</div>
+      <div id="frameList"></div>
+      <div class="btns" id="frameSelBtns" style="display:none">
+        <button id="btnFrameDel" class="ghost" style="flex:1">删除当前框</button>
+        <button id="btnFrameUnbind" class="ghost" style="flex:1">解绑图层</button>
+      </div>
+      <div class="row" id="frameFillRow" style="display:none">
+        <label>缺口填充</label>
+        <select id="frameFill" style="flex:1">
+          <option value="none">无（露出底色）</option>
+          <option value="auto">自动相近色</option>
+          <option value="mirror">镜像延伸</option>
+          <option value="color">自选颜色</option>
+        </select>
+        <input type="color" id="frameFillColor" value="#ffffff" style="width:34px; padding:0; display:none">
+      </div>
+    </div>
+
+    <div class="group">
       <div class="gt">图层</div>
       <div class="btns" style="margin-bottom:8px">
         <button id="btnCompImg" style="flex:1">上传图片</button>
@@ -2654,7 +2688,10 @@
   // ==================== 图片合成页 ====================
   // 图层模型：{ img, sx, sy, sw, sh }（源图显示区，裁剪改这里）+ scale（显示倍率）、
   // x/y（中心位置）、rot（角度°）、opacity、flip、visible
-  var comp = { W: 1080, H: 1520, bg: '#ffffff', act: -1, crop: null, seq: 0 };   // bg：null=透明，否则 CSS 颜色
+  // comp.frames：漫画框（画布坐标多边形）— w 为导出框线宽（0 = 纯裁剪形状）；
+  // actFrame：当前选中框索引（高亮 + 上传图片绑定目标）；mode：normal / frame（画框模式）
+  var comp = { W: 1080, H: 1520, bg: '#ffffff', act: -1, crop: null, seq: 0,
+               frames: [], actFrame: -1, mode: 'normal', frameSeq: 0 };
   var layers = [];
   var cvC = $('cvC');
   var compDrag = null;
@@ -2688,6 +2725,8 @@
       if (this.dataset.view === 'comp'){
         if (!view.fitted) requestAnimationFrame(fitView);   // 等一帧布局稳定再适配，防止拿塌缩尺寸算出 5%
         drawTextPrev();
+        renderFrameList();
+        syncFrameBtns();
         drawComp();
       } else {
         closeCompPanel();                          // 离开合成页收起竖屏抽屉
@@ -2716,7 +2755,11 @@
   var hist = { undo: [], redo: [] };
   function snapAll(){
     return { L: layers.map(function(l){ return Object.assign({}, l); }),
-             W: comp.W, H: comp.H, bg: comp.bg, act: comp.act };
+             W: comp.W, H: comp.H, bg: comp.bg, act: comp.act,
+             F: comp.frames.map(function(f){ return { id: f.id, w: f.w, color: f.color,
+                 fill: f.fill, fillColor: f.fillColor,
+                 pts: f.pts.map(function(p){ return { x: p.x, y: p.y }; }) }; }),
+             AF: comp.actFrame };
   }
   function pushSnap(sn){
     hist.undo.push(sn || snapAll());
@@ -2727,6 +2770,11 @@
   function restoreAll(sn){
     layers = sn.L.map(function(l){ return Object.assign({}, l); });
     comp.W = sn.W; comp.H = sn.H; comp.bg = sn.bg; comp.act = sn.act;
+    comp.frames = sn.F.map(function(f){ return { id: f.id, w: f.w, color: f.color,
+        fill: f.fill, fillColor: f.fillColor,
+        pts: f.pts.map(function(p){ return { x: p.x, y: p.y }; }) }; });
+    comp.actFrame = sn.AF >= 0 && sn.AF < comp.frames.length ? sn.AF : -1;
+    renderFrameList();
     $('compW').value = comp.W; $('compH').value = comp.H;
     var sel = $('compBg');
     var vals = Array.prototype.map.call(sel.options, function(o){ return o.value; });
@@ -2879,19 +2927,218 @@
     return { mx: (ps[0].x + ps[1].x) / 2, my: (ps[0].y + ps[1].y) / 2 };
   }
 
+  // ---------- 漫画框 ----------
+  function frameById(id){
+    for (var i = 0; i < comp.frames.length; i++) if (comp.frames[i].id === id) return comp.frames[i];
+    return null;
+  }
+  function framePath(ctx, f){
+    ctx.beginPath();
+    f.pts.forEach(function(pt, i){
+      if (i === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
+    });
+    ctx.closePath();
+  }
+  function pointInPoly(pts, p){
+    var inside = false;
+    for (var i = 0, j = pts.length - 1; i < pts.length; j = i++){
+      var xi = pts[i].x, yi = pts[i].y, xj = pts[j].x, yj = pts[j].y;
+      if (((yi > p.y) !== (yj > p.y)) && (p.x < (xj - xi) * (p.y - yi) / (yj - yi) + xi)) inside = !inside;
+    }
+    return inside;
+  }
+  function frameCentroid(f){
+    var cx = 0, cy = 0;
+    f.pts.forEach(function(p){ cx += p.x; cy += p.y; });
+    return { x: cx / f.pts.length, y: cy / f.pts.length };
+  }
+  // 水平/垂直吸附：与任一已有顶点接近对齐（阈值内）时自动贴齐，返回吸附点与辅助线位置
+  function snapGuide(p, pts, th){
+    th = th || 12;
+    var g = { x: null, y: null }, bd = th, by = th;
+    pts.forEach(function(v){
+      var dx = Math.abs(p.x - v.x), dy = Math.abs(p.y - v.y);
+      if (dy < by){ by = dy; g.y = v.y; }        // 水平对齐：y 贴齐该顶点
+      if (dx < bd){ bd = dx; g.x = v.x; }        // 垂直对齐：x 贴齐该顶点
+    });
+    return { p: { x: g.x !== null ? g.x : p.x, y: g.y !== null ? g.y : p.y }, g: g };
+  }
+  // 对齐辅助线：贯穿整张画布的橙色细虚线（编辑期显示，不导出）
+  function drawGuide(ctx, g){
+    if (!g || (g.x === null && g.y === null)) return;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(234,88,12,0.8)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([5, 5]);
+    ctx.beginPath();
+    if (g.y !== null){ ctx.moveTo(0, g.y); ctx.lineTo(comp.W, g.y); }
+    if (g.x !== null){ ctx.moveTo(g.x, 0); ctx.lineTo(g.x, comp.H); }
+    ctx.stroke();
+    ctx.restore();
+  }
+  function frameBBox(f){
+    var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    f.pts.forEach(function(p){
+      if (p.x < x0) x0 = p.x; if (p.x > x1) x1 = p.x;
+      if (p.y < y0) y0 = p.y; if (p.y > y1) y1 = p.y;
+    });
+    return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  }
+  function hitFrame(p){
+    for (var i = comp.frames.length - 1; i >= 0; i--)
+      if (pointInPoly(comp.frames[i].pts, p)) return i;
+    return -1;
+  }
+  // 预览：已存的框按实际样式（线宽/颜色）常显——0 线宽才用虚线提示是纯裁剪形状；
+  // 选中框外加半透明蓝高亮圈 + 顶点手柄；画框进行中绿色橡皮筋
+  function drawFramesOverlay(ctx){
+    comp.frames.forEach(function(f, i){
+      var sel = i === comp.actFrame;
+      var lw = f.w || 2;
+      if (sel){                                        // 选中：亮色外圈高亮（不遮实际线色）
+        ctx.save();
+        ctx.strokeStyle = 'rgba(41,121,255,0.4)';
+        ctx.lineWidth = lw + 7;
+        framePath(ctx, f);
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.save();
+      ctx.strokeStyle = f.color || '#000';
+      ctx.lineWidth = lw;
+      if (!f.w) ctx.setLineDash([7, 5]);
+      framePath(ctx, f);
+      ctx.stroke();
+      ctx.restore();
+      if (sel){
+        f.pts.forEach(function(pt){
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 5, 0, Math.PI * 2);
+          ctx.fillStyle = '#ffffff'; ctx.fill();
+          ctx.strokeStyle = 'rgba(41,121,255,0.9)'; ctx.lineWidth = 1.5; ctx.stroke();
+        });
+      }
+    });
+    var fd = comp.frameDraw;
+    if (fd){
+      drawGuide(ctx, fd.guide);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(16,185,129,0.95)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([8, 5]);
+      ctx.beginPath();
+      fd.pts.forEach(function(pt, i){
+        if (i === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
+      });
+      if (fd.hover) ctx.lineTo(fd.hover.x, fd.hover.y);
+      if (fd.pts.length >= 3) ctx.closePath();
+      ctx.stroke();
+      ctx.setLineDash([]);
+      fd.pts.forEach(function(pt){
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 4, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff'; ctx.fill();
+        ctx.strokeStyle = 'rgba(16,185,129,0.9)'; ctx.lineWidth = 1.5; ctx.stroke();
+      });
+      ctx.restore();
+    }
+  }
+  // 导出：按线宽与颜色画实线框线（0 线宽框不画线，纯形状裁剪）
+  function drawFrameBorders(ctx){
+    ctx.save();
+    ctx.setLineDash([]);
+    comp.frames.forEach(function(f){
+      if (!f.w) return;
+      framePath(ctx, f);
+      ctx.strokeStyle = f.color || '#000';
+      ctx.lineWidth = f.w;
+      ctx.stroke();
+    });
+    ctx.restore();
+  }
+
+  // ---------- 框内缺口填充 ----------
+  // 旋转图层后图片矩形盖不满多边形框 → 露出缺口。fill 模式：
+  // 'auto' 自动相近色（图层源图边缘一圈平均色）/ 'mirror' 镜像延伸（3×3 镜像平铺，照片类无缝）/
+  // 'color' 自选颜色（模糊色垫底）。填充垫在所有图层之下、clip 在框内，预览与导出一致。
+  function drawLayerPadded(ctx, l){
+    var w = l.sw * l.scale, h = l.sh * l.scale;
+    ctx.save();
+    ctx.globalAlpha = 1;
+    ctx.translate(l.x, l.y);
+    ctx.rotate(l.rot * Math.PI / 180);
+    if (l.flip) ctx.scale(-1, 1);
+    function tile(sx, sy, fx, fy){                 // 邻格镜像翻转 → 接缝像素连续
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.scale(fx ? -1 : 1, fy ? -1 : 1);
+      ctx.drawImage(l.img, l.sx, l.sy, l.sw, l.sh, -w / 2, -h / 2, w, h);
+      ctx.restore();
+    }
+    tile(0, 0, false, false);
+    tile(-w, 0, true, false);  tile(w, 0, true, false);
+    tile(0, -h, false, true);  tile(0, h, false, true);
+    tile(-w, -h, true, true);  tile(w, -h, true, true);
+    tile(-w, h, true, true);   tile(w, h, true, true);
+    ctx.restore();
+  }
+  function frameBoundLayer(f){                     // 该框绑定的最上层可见图层
+    for (var i = layers.length - 1; i >= 0; i--)
+      if (layers[i].visible && layers[i].frameId === f.id) return layers[i];
+    return null;
+  }
+  function frameAutoColor(f){                      // 源图缩到 8×8，取边缘一圈平均色（带缓存）
+    var src = frameBoundLayer(f);
+    if (!src) return null;
+    if (f._ac && f._acImg === src.img) return f._ac;
+    var c = document.createElement('canvas');
+    c.width = 8; c.height = 8;
+    var cx = c.getContext('2d');
+    cx.drawImage(src.img, 0, 0, 8, 8);
+    var d;
+    try { d = cx.getImageData(0, 0, 8, 8).data; } catch (err) { return null; }
+    var r = 0, g = 0, b = 0, n = 0;
+    for (var y = 0; y < 8; y++){
+      for (var x = 0; x < 8; x++){
+        if (x !== 0 && x !== 7 && y !== 0 && y !== 7) continue;   // 只采边缘一圈
+        var i = (y * 8 + x) * 4;
+        if (d[i + 3] > 10){ r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; }
+      }
+    }
+    if (!n) return '#ffffff';
+    var col = 'rgb(' + Math.round(r / n) + ',' + Math.round(g / n) + ',' + Math.round(b / n) + ')';
+    f._ac = col; f._acImg = src.img;
+    return col;
+  }
+  function drawFrameFill(ctx, f){
+    if (!f.fill || f.fill === 'none') return;
+    ctx.save();
+    framePath(ctx, f);
+    ctx.clip();
+    if (f.fill === 'mirror'){
+      var l = frameBoundLayer(f);
+      if (l) drawLayerPadded(ctx, l);
+    } else {
+      var col = f.fill === 'auto' ? frameAutoColor(f) : (f.fillColor || '#ffffff');
+      if (col){
+        ctx.fillStyle = col;
+        ctx.fillRect(0, 0, comp.W, comp.H);
+      }
+    }
+    ctx.restore();
+  }
+
   // ---------- 渲染 ----------
   function drawLayer(ctx, l){
     var w = l.sw * l.scale, h = l.sh * l.scale;
     ctx.save();
     ctx.globalAlpha = l.opacity / 100;
+    var fr = l.frameId ? frameById(l.frameId) : null;
+    if (fr) { framePath(ctx, fr); ctx.clip(); }   // 漫画框内显示：出框部分被裁掉（预览与导出一致）
     ctx.translate(l.x, l.y);
     ctx.rotate(l.rot * Math.PI / 180);
-    if (l.flip){
-      ctx.scale(-1, 1);
-      ctx.drawImage(l.img, l.sx, l.sy, l.sw, l.sh, -w / 2, -h / 2, w, h);
-    } else {
-      ctx.drawImage(l.img, l.sx, l.sy, l.sw, l.sh, -w / 2, -h / 2, w, h);
-    }
+    if (l.flip) ctx.scale(-1, 1);
+    ctx.drawImage(l.img, l.sx, l.sy, l.sw, l.sh, -w / 2, -h / 2, w, h);
     ctx.restore();
   }
   function drawComp(){
@@ -2899,6 +3146,7 @@
     var ctx = cvC.getContext('2d');
     ctx.clearRect(0, 0, comp.W, comp.H);
     if (comp.bg){ ctx.fillStyle = comp.bg; ctx.fillRect(0, 0, comp.W, comp.H); }
+    comp.frames.forEach(function(f){ drawFrameFill(ctx, f); });   // 框内缺口填充（垫在图层下）
     layers.forEach(function(l){ if (l.visible) drawLayer(ctx, l); });
     if (comp.crop && layers[comp.crop.li]){
       if (comp.crop.kind === 'rect') drawCropOverlay(ctx, layers[comp.crop.li]);
@@ -2906,6 +3154,7 @@
     } else if (comp.act >= 0 && layers[comp.act] && selBoxOn){
       drawLayerHandles(ctx, layers[comp.act]);
     }
+    drawFramesOverlay(ctx);
   }
   // 选中层的高亮与手柄（预览专用）：右下白点 = 缩放，顶部白点 = 旋转
   function layerHandles(l){
@@ -2986,7 +3235,7 @@
       row.appendChild(th);
       var nm = document.createElement('span');
       nm.className = 'lname';
-      nm.textContent = l.name;
+      nm.textContent = l.name + (l.frameId ? '（框内）' : '');
       row.appendChild(nm);
       [['👁', function(){ pushSnap(); l.visible = !l.visible; syncCompSel(); }],
        ['↑', function(){ if (i > 0){ pushSnap(); layers.splice(i - 1, 0, layers.splice(i, 1)[0]); comp.act = i - 1; syncCompSel(); } }],
@@ -3018,23 +3267,34 @@
       $('lyOpa').value = l.opacity;
       $('lyOpaVal').textContent = l.opacity + '%';
     }
+    renderFrameList();
     drawComp();
   }
 
   // ---------- 新增图层 ----------
+  // 选中了漫画框（actFrame）时：新图层自动绑定该框，位置放在框质心、按框内包盒适配缩放
   function addLayer(img, name, w0, h0){
     pushSnap();
     var scale = Math.min(comp.W * 0.9 / w0, comp.H * 0.9 / h0, 1);
+    var lx = comp.W / 2 + (layers.length % 5) * 24 - 48;
+    var ly = comp.H / 2 + (layers.length % 5) * 24 - 48;
+    var frameId = null;
+    if (comp.actFrame >= 0 && comp.frames[comp.actFrame]){
+      var f = comp.frames[comp.actFrame], bb = frameBBox(f), c = frameCentroid(f);
+      frameId = f.id;
+      scale = Math.min((bb.w * 0.96) / w0, (bb.h * 0.96) / h0, scale);
+      lx = c.x; ly = c.y;
+    }
     layers.push({
       img: img, sx: 0, sy: 0, sw: w0, sh: h0,
-      scale: scale, x: comp.W / 2 + (layers.length % 5) * 24 - 48,
-      y: comp.H / 2 + (layers.length % 5) * 24 - 48,
-      rot: 0, opacity: 100, flip: false, visible: true, name: name
+      scale: scale, x: lx, y: ly,
+      rot: 0, opacity: 100, flip: false, visible: true, name: name, frameId: frameId
     });
     comp.act = layers.length - 1;
     comp.crop = null;
     $('compCropGroup').style.display = 'none';
     syncCompSel();
+    if (frameId !== null) compMsg('图片已进入框 ' + (comp.actFrame + 1) + '：出框部分被裁掉，可在框内拖动/缩放/继续裁剪');
   }
   $('btnCompImg').addEventListener('click', function(){
     // App 内走自建选图通道（WebView 原生 file chooser 在真机回传不可靠）；浏览器走原生 input
@@ -3134,9 +3394,12 @@
           comp.crop.hover = null;
           lastPolyClick.t = 0;
         } else {
+          var ref = comp.crop.cur || [];           // 吸附参考：当前多边形顶点（含首点，方便闭合对齐）
           if (!comp.crop.cur) comp.crop.cur = [];
-          comp.crop.cur.push(p);
-          lastPolyClick = { t: now, x: p.x, y: p.y };
+          var sp2 = snapGuide(p, ref);
+          comp.crop.cur.push(sp2.p);
+          comp.crop.guide = sp2.g;
+          lastPolyClick = { t: now, x: sp2.p.x, y: sp2.p.y };
         }
         drawComp();
         return;
@@ -3157,6 +3420,34 @@
       compDrag = { mode: 'cropNew', p0: p, r0: null };
       return;
     }
+    // 画框模式：点击落点，双击（或按钮）闭合一个框（可连续画多个）
+    if (comp.mode === 'frame'){
+      var fd = comp.frameDraw;
+      var now2 = Date.now();
+      if (now2 - lastPolyClick.t < 350 && dist(p, lastPolyClick) < 14 && fd.pts.length >= 3){
+        if (closeFrameCur()){
+          syncFrameBtns();
+          compMsg('框 ' + (comp.actFrame + 1) + ' 已闭合（' + comp.frames[comp.actFrame].pts.length + ' 个顶点），可继续画下一个框');
+        }
+      } else {
+        var sp = snapGuide(p, fd.pts);             // 与已落顶点水平/垂直对齐时吸附
+        fd.pts.push(sp.p);
+        fd.guide = sp.g;
+        lastPolyClick = { t: now2, x: sp.p.x, y: sp.p.y };
+      }
+      drawComp();
+      return;
+    }
+    // 选中框的顶点：拖动编辑形状（优先于图层与手柄）
+    if (comp.actFrame >= 0 && comp.frames[comp.actFrame]){
+      var af = comp.frames[comp.actFrame];
+      for (var fi = 0; fi < af.pts.length; fi++){
+        if (dist(p, af.pts[fi]) <= 14){
+          compDrag = { mode: 'framePt', fi: fi, p0: p, snap: null };
+          return;
+        }
+      }
+    }
     // 手柄：缩放 / 旋转
     var hd0 = handleHitComp(p);
     if (hd0){
@@ -3171,7 +3462,20 @@
     }
     // 点选 / 拖动图层：首次实际移动才记快照（纯点选不产生历史步骤）
     var idx = hitLayer(p.x, p.y);
-    if (idx < 0) return;
+    if (idx < 0){
+      // 空白处点击：命中漫画框 → 选中并可拖动整框（上传图片的目标框）
+      var fi2 = hitFrame(p);
+      if (fi2 >= 0){
+        comp.actFrame = fi2;
+        renderFrameList();
+        syncFrameBtns();
+        compDrag = { mode: 'frameMove', pts0: comp.frames[fi2].pts.map(function(q){ return { x: q.x, y: q.y }; }),
+                     p0: p, snap: null };
+        compMsg('已选中框 ' + (fi2 + 1) + '：上传图片将只显示在此框内；拖动移动、拖白点改形状');
+        drawComp();
+      }
+      return;
+    }
     comp.act = idx;
     var f = layers[idx];
     compDrag = { mode: 'move', ox: f.x, oy: f.y, p0: p, snap: null };
@@ -3191,10 +3495,21 @@
       // 悬停光标；多边形模式更新橡皮筋预览线
       if (comp.crop){
         if (comp.crop.kind === 'poly'){
-          comp.crop.hover = compPt(e);
+          var hp = compPt(e);
+          var sp3 = snapGuide(hp, comp.crop.cur || []);
+          comp.crop.hover = sp3.p;
+          comp.crop.guide = sp3.g;
           drawComp();
         }
         cvC.style.cursor = 'crosshair';
+        return;
+      }
+      if (comp.mode === 'frame'){                    // 画框模式：橡皮筋跟随（带水平/垂直吸附）
+        var fq = compPt(e);
+        var sp = snapGuide(fq, comp.frameDraw.pts);
+        comp.frameDraw.hover = sp.p;
+        comp.frameDraw.guide = sp.g;
+        drawComp();
         return;
       }
       var q = compPt(e);
@@ -3232,6 +3547,13 @@
       $('lyRot').value = l2.rot; $('lyRotVal').textContent = l2.rot + '°';
     } else if (d.mode === 'cropNew' || d.mode === 'crop' || d.mode === 'cropMove'){
       cropDragMove(d, p);
+    } else if (d.mode === 'framePt'){
+      if (!d.snap){ d.snap = snapAll(); }
+      comp.frames[comp.actFrame].pts[d.fi] = p;      // 顶点跟手改形状
+    } else if (d.mode === 'frameMove'){
+      if (!d.snap){ d.snap = snapAll(); }
+      var dx = p.x - d.p0.x, dy = p.y - d.p0.y;
+      comp.frames[comp.actFrame].pts = d.pts0.map(function(q){ return { x: q.x + dx, y: q.y + dy }; });
     }
     drawComp();
   });
@@ -3250,6 +3572,7 @@
   });
   cvC.addEventListener('pointerleave', function(){
     if (comp.crop && comp.crop.hover){ comp.crop.hover = null; drawComp(); }
+    if (comp.frameDraw && comp.frameDraw.hover){ comp.frameDraw.hover = null; drawComp(); }
   });
 
   // ---------- 裁剪 ----------
@@ -3353,7 +3676,7 @@
   };
   function setCropKind(kind){
     comp.crop.kind = kind;
-    comp.crop.cur = null; comp.crop.hover = null;
+    comp.crop.cur = null; comp.crop.hover = null; comp.crop.guide = null;
     if (kind === 'rect'){
       var l = layers[comp.crop.li];
       comp.crop.rect = { x: 0, y: 0, w: l.sw * l.scale, h: l.sh * l.scale };
@@ -3500,6 +3823,7 @@
       ctx.drawImage(ls.acc, -aw / 2, -ah / 2, aw, ah);
       ctx.setTransform(1, 0, 0, 1, 0, 0);   // 恢复画布基础变换
     }
+    drawGuide(ctx, ls.guide);
     ls.polys.forEach(function(pl){ drawPoly(pl); });
     if (ls.cur){
       if (ls.kind === 'poly'){
@@ -3632,6 +3956,155 @@
     if ($('compBg').value === 'custom'){ comp.bg = compBgCustom; drawComp(); }
   });
 
+  // ---------- 漫画框：面板交互 ----------
+  // 把画框模式里未闭合的顶点收尾成一个框（≥3 点；完不成的丢弃）
+  function closeFrameCur(){
+    var fd = comp.frameDraw;
+    if (!fd || fd.pts.length < 3) return false;
+    pushSnap();
+    var nf = { id: ++comp.frameSeq, w: parseFloat($('frameW').value) || 0,
+               color: $('frameLineColor').value || '#000000', pts: fd.pts };
+    comp.frames.push(nf);
+    comp.actFrame = comp.frames.length - 1;
+    comp.frameDraw = { pts: [], hover: null, guide: null };
+    lastPolyClick.t = 0;
+    renderFrameList();
+    return true;
+  }
+  function syncFrameBtns(){
+    $('btnFrameDraw').style.display = comp.mode === 'frame' ? 'none' : '';
+    $('btnFrameClose').style.display = comp.mode === 'frame' ? '' : 'none';
+    $('btnFrameDone').style.display = comp.mode === 'frame' ? '' : 'none';
+    var has = comp.mode !== 'frame' && comp.actFrame >= 0 && comp.frames[comp.actFrame];
+    $('frameSelBtns').style.display = has ? '' : 'none';
+    $('frameFillRow').style.display = has ? '' : 'none';
+    $('frameWVal').textContent = $('frameW').value;
+    if (has){
+      var f = comp.frames[comp.actFrame];
+      $('frameFill').value = f.fill || 'none';
+      $('frameFillColor').style.display = f.fill === 'color' ? '' : 'none';
+      if (f.fillColor) $('frameFillColor').value = f.fillColor;
+      if (f.color) $('frameLineColor').value = f.color;
+    }
+  }
+  function renderFrameList(){
+    var box = $('frameList');
+    box.innerHTML = '';
+    comp.frames.forEach(function(f, i){
+      var row = document.createElement('div');
+      row.className = 'layer-row' + (i === comp.actFrame ? ' sel' : '');
+      var nm = document.createElement('span');
+      nm.className = 'lname';
+      var bound = layers.filter(function(l){ return l.frameId === f.id; }).length;
+      nm.textContent = '框 ' + (i + 1) + '（' + f.pts.length + ' 顶点' + (f.w ? '，线宽 ' + f.w : '，无边线') + (bound ? '，' + bound + ' 图' : '') + '）';
+      row.appendChild(nm);
+      row.addEventListener('click', function(){ comp.actFrame = i; renderFrameList(); syncFrameBtns(); drawComp(); });
+      box.appendChild(row);
+    });
+    if (!comp.frames.length){
+      var empty = document.createElement('div');
+      empty.style.cssText = 'font-size:11px;color:var(--ink-2);padding:2px 0';
+      empty.textContent = '还没有框；点「画框」开始在画布上围框。';
+      box.appendChild(empty);
+    }
+  }
+  $('btnFrameDraw').addEventListener('click', function(){
+    comp.crop = null; $('compCropGroup').style.display = 'none'; syncCompSel();
+    comp.mode = 'frame';
+    comp.frameDraw = { pts: [], hover: null, guide: null };
+    comp.actFrame = -1;
+    renderFrameList();
+    syncFrameBtns();
+    compMsg('画框模式：点击画布落下顶点围框，双击闭合；完成后点「完成画框」退出');
+    drawComp();
+  });
+  $('btnFrameClose').addEventListener('click', function(){
+    if (closeFrameCur()){
+      syncFrameBtns();
+      compMsg('框已闭合（' + comp.frames[comp.actFrame].pts.length + ' 个顶点），可继续画下一个框');
+      drawComp();
+    } else {
+      compMsg('当前顶点不足 3 个，无法闭合');
+    }
+  });
+  $('btnFrameDone').addEventListener('click', function(){
+    // 没双击闭合的框在这里自动闭合保存，不会再被丢掉
+    var had = closeFrameCur();
+    comp.mode = 'normal';
+    comp.frameDraw = null;
+    syncFrameBtns();
+    renderFrameList();
+    drawComp();
+    compMsg(had ? '画框完成，最后一个框已自动闭合；点画布空白或框列表可选中框' : '画框模式已退出');
+  });
+  $('frameW').addEventListener('input', function(){
+    $('frameWVal').textContent = this.value;
+  });
+  $('frameW').addEventListener('change', function(){
+    if (comp.actFrame >= 0 && comp.frames[comp.actFrame]){
+      pushSnap();
+      comp.frames[comp.actFrame].w = parseFloat(this.value) || 0;
+      drawComp();
+    }
+  });
+  var flcSnap = null;                               // 取色拖动：首次实变记快照，松手入历史
+  $('frameLineColor').addEventListener('input', function(){
+    if (comp.actFrame >= 0 && comp.frames[comp.actFrame]){
+      if (!flcSnap) flcSnap = snapAll();
+      comp.frames[comp.actFrame].color = this.value;
+    }
+    drawComp();                                     // 无选中框时仅影响之后新画的框
+  });
+  $('frameLineColor').addEventListener('change', function(){
+    if (flcSnap){ pushSnap(flcSnap); flcSnap = null; }
+    var f = comp.actFrame >= 0 ? comp.frames[comp.actFrame] : null;
+    compMsg(f ? '框 ' + (comp.actFrame + 1) + ' 线色已改为 ' + this.value : '新画的框将使用线色 ' + this.value);
+  });
+  $('btnFrameDel').addEventListener('click', function(){
+    if (comp.actFrame < 0 || !comp.frames[comp.actFrame]) return;
+    pushSnap();
+    var del = comp.frames.splice(comp.actFrame, 1)[0];
+    layers.forEach(function(l){ if (l.frameId === del.id) l.frameId = null; });   // 框删了，绑定图层解除裁剪
+    comp.actFrame = -1;
+    renderFrameList();
+    syncFrameBtns();
+    syncCompSel();
+    compMsg('已删除框，绑定的图片恢复全图显示');
+  });
+  $('btnFrameUnbind').addEventListener('click', function(){
+    var l = layers[comp.act];
+    if (!l) { compMsg('请先在图层列表选中要解绑的图片图层'); return; }
+    if (!l.frameId) { compMsg('当前图层未绑定漫画框'); return; }
+    pushSnap();
+    l.frameId = null;
+    syncCompSel();
+    renderFrameList();
+    compMsg('图层已移出漫画框，恢复全图显示');
+  });
+  $('frameFill').addEventListener('change', function(){
+    if (comp.actFrame < 0 || !comp.frames[comp.actFrame]) return;
+    pushSnap();
+    var f = comp.frames[comp.actFrame];
+    f.fill = this.value;
+    f._ac = null;                                   // 相近色缓存失效，随图层重新计算
+    $('frameFillColor').style.display = this.value === 'color' ? '' : 'none';
+    drawComp();
+    compMsg('缺口填充：' + this.options[this.selectedIndex].text);
+  });
+  var fcSnap = null;                                // 取色拖动：首次实变记快照，松手入历史
+  $('frameFillColor').addEventListener('input', function(){
+    if (comp.actFrame < 0 || !comp.frames[comp.actFrame]) return;
+    if (!fcSnap) fcSnap = snapAll();
+    var f = comp.frames[comp.actFrame];
+    f.fill = 'color';
+    f.fillColor = this.value;
+    $('frameFill').value = 'color';
+    drawComp();
+  });
+  $('frameFillColor').addEventListener('change', function(){
+    if (fcSnap){ pushSnap(fcSnap); fcSnap = null; }
+  });
+
   // ---------- 导出 ----------
   $('btnCompPng').addEventListener('click', function(){
     var scale = parseFloat($('compExportScale').value);
@@ -3640,7 +4113,9 @@
     var ctx = c.getContext('2d');
     ctx.scale(scale, scale);
     if (comp.bg){ ctx.fillStyle = comp.bg; ctx.fillRect(0, 0, comp.W, comp.H); }
+    comp.frames.forEach(function(f){ drawFrameFill(ctx, f); });   // 框内缺口填充
     layers.forEach(function(l){ if (l.visible) drawLayer(ctx, l); });
+    drawFrameBorders(ctx);                          // 漫画框导出框线（0 线宽框不画线）
     if (window.AndroidBridge && window.AndroidBridge.savePng){
       window.AndroidBridge.savePng(c.toDataURL('image/png').split(',')[1], 'compose-' + Date.now() + '.png');
       compMsg('已保存到系统相册 Pictures/TextBox');
