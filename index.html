@@ -237,6 +237,7 @@
     display:flex; align-items:center; gap:5px; background:var(--card);
     border:1px solid var(--line); border-radius:12px; padding:5px 8px;
     box-shadow:0 6px 18px -10px rgba(17,24,39,.4);
+    max-width:calc(100% - 16px); flex-wrap:wrap; justify-content:center;   /* 窄屏不溢出屏幕 */
   }
   .comp-tools button{
     border:1px solid var(--line); background:var(--soft); border-radius:8px;
@@ -244,6 +245,15 @@
   }
   .comp-tools button:disabled{opacity:.4; cursor:default}
   .comp-tools .val{font-size:12px; color:var(--ink-2); min-width:44px; text-align:center}
+  .comp-tools .tools-toggle{border:none; background:transparent; padding:2px 5px; font-size:14px; color:var(--ink-2)}
+  .tools-restore{                                  /* 工具栏隐藏后的悬浮球（左上角） */
+    position:absolute; top:12px; left:12px; z-index:6;
+    width:44px; height:44px; border:none; border-radius:50%;
+    display:none; align-items:center; justify-content:center;
+    font-size:20px; line-height:1; color:#fff;
+    background:linear-gradient(135deg,var(--mint-400),var(--mint-600));
+    box-shadow:0 8px 22px -8px rgba(17,24,39,.55); cursor:pointer;
+  }
   .txt-prev{
     flex:none; width:140px; margin:0 auto 10px; text-align:center;
     background:var(--card); border:1px solid var(--line); border-radius:12px;
@@ -655,14 +665,16 @@
 <!-- ==================== 图片合成页 ==================== -->
 <div class="composer">
   <section class="comp-stage">
-    <div class="comp-tools">
+    <div class="comp-tools" id="compTools">
       <button id="btnUndo" title="撤销 (Ctrl+Z)">↩ 撤销</button>
       <button id="btnRedo" title="重做 (Ctrl+Shift+Z)">↪ 重做</button>
       <span class="val" id="zoomVal">100%</span>
       <button id="btnZoomOut" title="缩小视角">−</button>
       <button id="btnZoomIn" title="放大视角">＋</button>
       <button id="btnZoomFit" title="重置视角">适配</button>
+      <button id="btnToolsHide" class="tools-toggle" type="button" title="隐藏工具栏 (快捷键 T)">×</button>
     </div>
+    <button id="btnToolsShow" class="tools-restore" type="button" title="显示工具栏 (快捷键 T)">⚙</button>
     <div class="comp-inner"><canvas id="cvC" width="1080" height="1520"></canvas></div>
   </section>
   <button id="btnCompFab" class="comp-fab" type="button">⚙ 面板</button>
@@ -798,6 +810,10 @@
       <div class="btns">
         <button id="btnCropOk" style="flex:1">应用裁剪</button>
         <button id="btnLassoClose" class="ghost" style="flex:1; display:none">闭合当前块</button>
+      </div>
+      <div class="btns">
+        <button id="btnRectErase" class="ghost" style="flex:1; display:none">框选清除</button>
+        <button id="btnPolyErase" class="ghost" style="flex:1; display:none">多边形清除</button>
       </div>
       <div class="btns">
         <button id="btnLassoClear" class="ghost" style="flex:1; display:none">清除重画</button>
@@ -2813,6 +2829,38 @@
     $('btnRedo').disabled = !hist.redo.length;
   }
   function doUndo(){
+    // 裁剪会话内：优先逐块撤回选区（一次一块），会话内没有可撤的才回退历史快照
+    if (comp.crop && comp.crop.erasePoly && comp.crop.erasePts && comp.crop.erasePts.length){   // 多边形清除中：先逐点回退
+      comp.crop.erasePts.pop();
+      compMsg('已回退一个清除顶点');
+      drawComp();
+      return;
+    }
+    if (comp.crop && comp.crop.kind !== 'rect'){
+      if (comp.crop.cur && comp.crop.cur.length){          // 正在画、未闭合的块：先丢弃它
+        comp.crop.cur = null; comp.crop.hover = null;
+        compMsg('已丢弃正在画的选区块');
+        drawComp();
+        return;
+      }
+      if (comp.crop.polys && comp.crop.polys.length){      // 已闭合的块：撤掉最后一块
+        comp.crop.polys.pop();
+        compMsg('已撤回上一块裁剪选区（还剩 ' + comp.crop.polys.length + ' 块）');
+        drawComp();
+        return;
+      }
+    }
+    if (comp.crop && comp.crop.kind === 'rect' && layers[comp.crop.li]){   // 矩形：撤回=重置为全图
+      var lr = layers[comp.crop.li];
+      var full = { x: 0, y: 0, w: lr.sw * lr.scale, h: lr.sh * lr.scale };
+      var r = comp.crop.rect;
+      if (r && (r.x !== full.x || r.y !== full.y || r.w !== full.w || r.h !== full.h)){
+        comp.crop.rect = full;
+        compMsg('矩形选区已重置为全图');
+        drawComp();
+        return;
+      }
+    }
     if (!hist.undo.length) return;
     hist.redo.push(snapAll());
     restoreAll(hist.undo.pop());
@@ -2838,6 +2886,13 @@
       if (e.shiftKey) doRedo(); else doUndo();
     } else if ((e.ctrlKey || e.metaKey) && k === 'y'){
       e.preventDefault(); doRedo();
+    } else if (k === 't'){                                  // T：显示/隐藏工具栏
+      e.preventDefault();
+      var hidden = false;
+      try { hidden = localStorage.getItem(TOOLS_KEY) === '1'; } catch (err) {}
+      try { localStorage.setItem(TOOLS_KEY, hidden ? '0' : '1'); } catch (err) {}
+      syncToolsBar();
+      compMsg(hidden ? '工具栏已显示' : '工具栏已隐藏（按 T 再打开）');
     }
   });
 
@@ -2898,6 +2953,23 @@
     zoomAt(1 / 1.25, st.left + st.width / 2, st.top + st.height / 2);
   });
   $('btnZoomFit').addEventListener('click', fitView);
+  // 工具栏显示/隐藏：收起后只留一个小胶囊，避免挡住画布操作；选择记在本地
+  var TOOLS_KEY = 'btg.compToolsHidden';
+  function syncToolsBar(){
+    var hidden = false;
+    try { hidden = localStorage.getItem(TOOLS_KEY) === '1'; } catch (e) {}
+    $('compTools').style.display = hidden ? 'none' : '';
+    $('btnToolsShow').style.display = hidden ? 'flex' : 'none';   // 显式 flex：设 '' 会回落到 CSS 的 display:none，悬浮球永远出不来
+  }
+  $('btnToolsHide').addEventListener('click', function(){
+    try { localStorage.setItem(TOOLS_KEY, '1'); } catch (e) {}
+    syncToolsBar();
+  });
+  $('btnToolsShow').addEventListener('click', function(){
+    try { localStorage.setItem(TOOLS_KEY, '0'); } catch (e) {}
+    syncToolsBar();
+  });
+  syncToolsBar();
   // Ctrl+滚轮：绑在整个画布区域（棋盘格空隙上也生效），并阻止浏览器整页缩放
   var compInner = cvC.parentElement;
   compInner.addEventListener('wheel', function(e){
@@ -2973,14 +3045,75 @@
     });
     return { p: { x: g.x !== null ? g.x : p.x, y: g.y !== null ? g.y : p.y }, g: g };
   }
-  // 对齐辅助线：贯穿整张画布的橙色细虚线（编辑期显示，不导出）
+  // 框间共线吸附：p 与 prevPts 中任一顶点构成的边，若与另一框的某条边平行（~4.6° 内）
+  // 且 p 距该边所在直线 <12px，则把 p 投影到那条直线上（竖线对齐竖线、斜线对齐斜线）
+  function snapCollinear(p, prevPts, excludeIdx, th){
+    th = th || 12;
+    var best = null, bd = th;
+    comp.frames.forEach(function(f, fi){
+      if (fi === excludeIdx) return;
+      for (var i = 0; i < f.pts.length; i++){
+        var q1 = f.pts[i], q2 = f.pts[(i + 1) % f.pts.length];
+        var dx2 = q2.x - q1.x, dy2 = q2.y - q1.y, l2 = Math.hypot(dx2, dy2);
+        if (l2 < 1e-6) continue;
+        for (var j = 0; j < prevPts.length; j++){
+          var a = prevPts[j];
+          var dx1 = p.x - a.x, dy1 = p.y - a.y, l1 = Math.hypot(dx1, dy1);
+          if (l1 < 1e-6) continue;
+          var cross = dx1 * dy2 - dy1 * dx2;
+          if (Math.abs(cross) / (l1 * l2) > 0.08) continue;              // 不平行
+          var dist2line = Math.abs((p.x - q1.x) * dy2 - (p.y - q1.y) * dx2) / l2;
+          if (dist2line < bd){                                            // 够近：垂足投影到直线上
+            bd = dist2line;
+            var t = ((p.x - q1.x) * dx2 + (p.y - q1.y) * dy2) / (l2 * l2);
+            best = { p: { x: q1.x + dx2 * t, y: q1.y + dy2 * t },
+                     seg: { x1: q1.x, y1: q1.y, x2: q2.x, y2: q2.y } };
+          }
+        }
+      }
+    });
+    return best;
+  }
+  // 统一落点吸附：共线吸附后仍保持水平/垂直吸附——沿参考直线找与顶点水平/垂直
+  // 对齐的交点（距离投影点 14px 内），命中则吸到交点（既在直线上又对齐）；否则各自单独吸附
+  function snapPtSmart(p, prevPts, allVerts, excludeIdx){
+    var hv = snapGuide(p, allVerts);
+    var col = snapCollinear(p, prevPts, excludeIdx);
+    if (col){
+      var cp = col.p, seg = col.seg;
+      var dx = seg.x2 - seg.x1, dy = seg.y2 - seg.y1;
+      var best = null, bd = 14;
+      allVerts.forEach(function(v){
+        if (dy){                                          // 直线与水平线 y=v.y 的交点
+          var q1 = { x: seg.x1 + dx * (v.y - seg.y1) / dy, y: v.y };
+          var d1 = dist(cp, q1);
+          if (d1 < bd){ bd = d1; best = { p: q1, g: { line: seg, y: v.y } }; }
+        }
+        if (dx){                                          // 直线与垂直线 x=v.x 的交点
+          var q2 = { x: v.x, y: seg.y1 + dy * (v.x - seg.x1) / dx };
+          var d2 = dist(cp, q2);
+          if (d2 < bd){ bd = d2; best = { p: q2, g: { line: seg, x: v.x } }; }
+        }
+      });
+      if (best) return best;
+      if (dist(p, cp) <= dist(p, hv.p)) return { p: cp, g: { line: seg } };
+    }
+    return { p: hv.p, g: hv.g };
+  }
+  // 对齐辅助线：水平/垂直贯穿画布；共线沿参考边延长；橙色细虚线（编辑期显示，不导出）
   function drawGuide(ctx, g){
-    if (!g || (g.x === null && g.y === null)) return;
+    if (!g || (g.x === null && g.y === null && !g.line)) return;
     ctx.save();
     ctx.strokeStyle = 'rgba(234,88,12,0.8)';
     ctx.lineWidth = 1;
     ctx.setLineDash([5, 5]);
     ctx.beginPath();
+    if (g.line){                                                     // 共线：沿参考边两端各延长一半
+      var lx = g.line.x2 - g.line.x1, ly = g.line.y2 - g.line.y1;
+      var ll = Math.hypot(lx, ly) || 1;
+      ctx.moveTo(g.line.x1 - lx * 0.5, g.line.y1 - ly * 0.5);
+      ctx.lineTo(g.line.x2 + lx * 0.5, g.line.y2 + ly * 0.5);
+    }
     if (g.y !== null){ ctx.moveTo(0, g.y); ctx.lineTo(comp.W, g.y); }
     if (g.x !== null){ ctx.moveTo(g.x, 0); ctx.lineTo(g.x, comp.H); }
     ctx.stroke();
@@ -3391,6 +3524,30 @@
     // 裁剪模式：矩形 = 拖白框；手绘 = 按住拖动采点；多边形 = 点击加顶点、双击闭合；魔术棒 = 点选相似色
     if (comp.crop){
       var kind = comp.crop.kind;
+      if (comp.crop.erase){                          // 矩形清除模式：拖动画矩形
+        compDrag = { mode: 'rectErase', p0: p };
+        comp.crop.eraseRect = { x: p.x, y: p.y, w: 0, h: 0 };
+        drawComp();
+        return;
+      }
+      if (comp.crop.erasePoly){                      // 多边形清除模式：点击落点、双击闭合执行
+        var nowE = Date.now();
+        if (comp.crop.erasePts && comp.crop.erasePts.length >= 3 &&
+            nowE - lastPolyClick.t < 350 && dist(p, lastPolyClick) < 14){
+          eraseByRegion(comp.crop.erasePts);         // 双击闭合 → 执行清除
+          comp.crop.erasePts = null;
+          lastPolyClick.t = 0;
+        } else {
+          if (!comp.crop.erasePts) comp.crop.erasePts = [];
+          var refP = comp.crop.erasePts[comp.crop.erasePts.length - 1];
+          if (!refP || dist(p, refP) >= 2){
+            comp.crop.erasePts.push(p);
+            lastPolyClick = { t: nowE, x: p.x, y: p.y };
+          }
+        }
+        drawComp();
+        return;
+      }
       if (kind === 'wand'){
         wandPick(layers[comp.crop.li], p);
         drawComp();
@@ -3444,13 +3601,19 @@
       drawComp();
       return;
     }
-    // 选中框的顶点：拖动编辑形状（优先于图层与手柄）
-    if (comp.actFrame >= 0 && comp.frames[comp.actFrame]){
-      var af = comp.frames[comp.actFrame];
-      for (var fi = 0; fi < af.pts.length; fi++){
-        if (dist(p, af.pts[fi]) <= 14){
-          compDrag = { mode: 'framePt', fi: fi, p0: p, snap: null };
-          return;
+    // 完成画框后：任意框的顶点都可直接拖动调整（命中即自动选中该框，优先于图层与手柄）
+    if (comp.frames.length){
+      for (var fi = 0; fi < comp.frames.length; fi++){
+        var fp2 = comp.frames[fi];
+        for (var pi = 0; pi < fp2.pts.length; pi++){
+          if (dist(p, fp2.pts[pi]) <= 16){
+            var changed = comp.actFrame !== fi;
+            comp.actFrame = fi;
+            compDrag = { mode: 'framePt', fi: pi, p0: p, snap: null };
+            if (changed){ renderFrameList(); syncFrameBtns(); }
+            drawComp();
+            return;
+          }
         }
       }
     }
@@ -3498,6 +3661,21 @@
       applyView();
       return;
     }
+    if (comp.crop && comp.crop.erasePoly){                // 多边形清除：下一点橡皮筋
+      comp.crop.eraseHover = compPt(e);
+      drawComp();
+      return;
+    }
+    if (compDrag && compDrag.mode === 'rectErase' && comp.crop){   // 框选清除：矩形跟手（按下已设 compDrag，必须在此处理）
+      var qe = compPt(e);
+      var er = comp.crop.eraseRect;
+      er.x = Math.min(compDrag.p0.x, qe.x);
+      er.y = Math.min(compDrag.p0.y, qe.y);
+      er.w = Math.abs(qe.x - compDrag.p0.x);
+      er.h = Math.abs(qe.y - compDrag.p0.y);
+      drawComp();
+      return;
+    }
     if (!compDrag){
       // 悬停光标；多边形模式更新橡皮筋预览线
       if (comp.crop){
@@ -3511,11 +3689,14 @@
         cvC.style.cursor = 'crosshair';
         return;
       }
-      if (comp.mode === 'frame'){                    // 画框模式：直线橡皮筋跟手（按住或悬停都一样，带吸附）
+      if (comp.mode === 'frame'){                    // 画框模式：直线橡皮筋跟手（水平/垂直 + 框间共线吸附）
         var fq = compPt(e);
-        var sp = snapGuide(fq, comp.frameDraw.pts);
-        comp.frameDraw.hover = sp.p;
-        comp.frameDraw.guide = sp.g;
+        var ptsF = comp.frameDraw.pts;
+        var prevsF = ptsF.length ? [ptsF[ptsF.length - 1]] : [];
+        if (ptsF.length >= 3) prevsF.push(ptsF[0]);  // 闭合边也参与共线吸附
+        var s6 = snapPtSmart(fq, prevsF, ptsF, -1);
+        comp.frameDraw.hover = s6.p;
+        comp.frameDraw.guide = s6.g;
         drawComp();
         return;
       }
@@ -3556,10 +3737,13 @@
       cropDragMove(d, p);
     } else if (d.mode === 'framePt'){
       if (!d.snap){ d.snap = snapAll(); }
-      var others = comp.frames[comp.actFrame].pts.filter(function(_, i){ return i !== d.fi; });
-      var sp5 = snapGuide(p, others);                // 与其他顶点水平/垂直对齐时吸附（排除自身）
-      comp.frames[comp.actFrame].pts[d.fi] = sp5.p;  // 顶点跟手改形状
-      comp.ptGuide = sp5.g;
+      var fa = comp.frames[comp.actFrame];
+      var n1 = fa.pts.length;                        // 相邻顶点与拖动点构成两条边 → 参与共线吸附
+      var prevs = [fa.pts[(d.fi - 1 + n1) % n1], fa.pts[(d.fi + 1) % n1]];
+      var others = fa.pts.filter(function(_, i){ return i !== d.fi; });
+      var s5 = snapPtSmart(p, prevs, others, comp.actFrame);
+      comp.frames[comp.actFrame].pts[d.fi] = s5.p;   // 顶点跟手改形状
+      comp.ptGuide = s5.g;
     } else if (d.mode === 'frameMove'){
       if (!d.snap){ d.snap = snapAll(); }
       var dx = p.x - d.p0.x, dy = p.y - d.p0.y;
@@ -3582,8 +3766,11 @@
             compMsg('框 ' + (comp.actFrame + 1) + ' 已闭合（' + comp.frames[comp.actFrame].pts.length + ' 个顶点），可继续画下一个框');
           }
         } else {
-          var sp4 = snapGuide(up, comp.frameDraw.pts);
-          var lp2 = comp.frameDraw.pts[comp.frameDraw.pts.length - 1];
+          var ptsU = comp.frameDraw.pts;
+          var prevsU = ptsU.length ? [ptsU[ptsU.length - 1]] : [];
+          if (ptsU.length >= 3) prevsU.push(ptsU[0]);
+          var sp4 = snapPtSmart(up, prevsU, ptsU, -1);
+          var lp2 = ptsU[ptsU.length - 1];
           if (!lp2 || dist(sp4.p, lp2) >= 2){                 // 与上一顶点几乎重合时不落重复点
             pushSnap();                                       // 每落一个顶点记一步，撤销可逐点回退
             comp.frameDraw.pts.push(sp4.p);
@@ -3594,6 +3781,20 @@
         drawComp();
       } else if (comp.mode === 'frame'){
         comp.framePress = null;                               // pointercancel：丢弃未松手的顶点
+      }
+      if (compDrag && compDrag.mode === 'rectErase' && comp.crop){  // 矩形清除收尾
+        var er2 = comp.crop.eraseRect;
+        comp.crop.erase = false;
+        comp.crop.eraseRect = null;
+        if (er2 && er2.w > 4 && er2.h > 4){
+          eraseByRegion([{ x: er2.x, y: er2.y }, { x: er2.x + er2.w, y: er2.y },
+                         { x: er2.x + er2.w, y: er2.y + er2.h }, { x: er2.x, y: er2.y + er2.h }]);
+        } else {
+          compMsg('拖动范围太小，未清除任何选区');
+        }
+        compDrag = null;
+        drawComp();
+        return;
       }
       if (compDrag && compDrag.mode === 'lasso' && comp.crop){
         if (comp.crop.cur && comp.crop.cur.length >= 3) comp.crop.polys.push(comp.crop.cur);
@@ -3608,7 +3809,8 @@
   cvC.addEventListener('pointerleave', function(){
     if (comp.crop && comp.crop.hover){ comp.crop.hover = null; drawComp(); }
     if (comp.frameDraw && comp.frameDraw.hover){ comp.frameDraw.hover = null; drawComp(); }
-    if (comp.framePress) comp.framePress = null;              // 手指划出画布：取消本次手势
+    if (comp.framePress) comp.framePress = null;
+    if (comp.crop && comp.crop.eraseHover) comp.crop.eraseHover = null;              // 手指划出画布：清橡皮筋
   });
 
   // ---------- 裁剪 ----------
@@ -3705,10 +3907,10 @@
   // comp.crop = { li, kind:'rect'|'free'|'poly'|'wand', mode:'remove'|'keep',
   //               rect(矩形会话), polys/cur/hover/acc(路径会话) }
   var CROP_HINTS = {
-    rect: '拖动白框角点 / 边中点调整范围，框内拖动移动选区，虚影处将被裁掉。',
-    free: '在图层上按住拖动画出范围，松开自动闭合；可画多块叠加，红色 = 将去除、绿色 = 将保留。',
-    poly: '点击依次落下顶点（白色圆点），双击或「闭合当前块」结束一块；可画多块叠加。',
-    wand: '点击图层，与点击处颜色相似（容差内）的连通区域自动成选区；多次点击并集累积。'
+    rect: '拖动白框角点 / 边中点调整范围，框内拖动移动选区，虚影处将被裁掉。撤销可把选区重置为全图。',
+    free: '在图层上按住拖动画出范围，松开自动闭合；可画多块叠加，红色 = 将去除、绿色 = 将保留。撤销逐块撤回选区，「框选清除」用矩形删掉相交的块。',
+    poly: '点击依次落下顶点（白色圆点），双击或「闭合当前块」结束一块；可画多块叠加。撤销逐块撤回选区，「框选清除」用矩形删掉相交的块。',
+    wand: '点击图层，与点击处颜色相似（容差内）的连通区域自动成选区；多次点击并集累积。撤销逐块撤回选区，「框选清除」用矩形删掉相交的块。'
   };
   function setCropKind(kind){
     comp.crop.kind = kind;
@@ -3721,6 +3923,10 @@
     $('cropModeRow').style.display = kind === 'rect' ? 'none' : '';
     $('wandTolRow').style.display = kind === 'wand' ? '' : 'none';
     $('btnLassoClose').style.display = kind === 'poly' ? '' : 'none';
+    $('btnRectErase').style.display = kind === 'rect' ? 'none' : '';
+    $('btnPolyErase').style.display = kind === 'rect' ? 'none' : '';
+    comp.crop.erase = false; comp.crop.eraseRect = null;
+    comp.crop.erasePoly = false; comp.crop.erasePts = null; comp.crop.eraseHover = null;
     $('btnLassoClear').style.display = kind === 'rect' ? 'none' : '';
     $('cropHint').textContent = CROP_HINTS[kind];
     drawComp();
@@ -3751,6 +3957,74 @@
       comp.crop.hover = null;
       drawComp();
     }
+  });
+  // 清除模式通用执行：区域（矩形四角或多边形顶点）与之相交的选区全部清除
+  // 覆盖三类：已闭合路径块（整块删）、正在画未闭合的块（丢弃）、魔术棒累积蒙版（像素擦除）
+  function eraseByRegion(region){
+    var cr = comp.crop;
+    if (!cr || region.length < 3) return;
+    var rmnx = Infinity, rmny = Infinity, rmxx = -Infinity, rmxy = -Infinity;
+    region.forEach(function(pt){
+      if (pt.x < rmnx) rmnx = pt.x; if (pt.x > rmxx) rmxx = pt.x;
+      if (pt.y < rmny) rmny = pt.y; if (pt.y > rmxy) rmxy = pt.y;
+    });
+    function bboxHit(pl){                        // 块包围盒与清除区域相交？
+      var mnx = Infinity, mny = Infinity, mxx = -Infinity, mxy = -Infinity;
+      pl.forEach(function(pt){
+        if (pt.x < mnx) mnx = pt.x; if (pt.x > mxx) mxx = pt.x;
+        if (pt.y < mny) mny = pt.y; if (pt.y > mxy) mxy = pt.y;
+      });
+      return mnx < rmxx && mxx > rmnx && mny < rmxy && mxy > rmny;
+    }
+    var nPath = 0, nCur = 0, accErased = false;
+    cr.polys = cr.polys.filter(function(pl){     // 已闭合块：相交 → 删除
+      if (bboxHit(pl)){ nPath++; return false; }
+      return true;
+    });
+    if (cr.cur && cr.cur.length && bboxHit(cr.cur)){    // 未闭合块：相交 → 丢弃
+      cr.cur = null; cr.hover = null; nCur = 1;
+    }
+    if (cr.acc){                                 // 魔术棒蒙版：区域像素擦除（旋转/缩放跟随）
+      var l3 = layers[cr.li];
+      if (l3){
+        var actx = cr.acc.getContext('2d');
+        actx.save();
+        actx.globalCompositeOperation = 'destination-out';
+        actx.fillStyle = '#000';
+        actx.beginPath();
+        region.forEach(function(c, idx){
+          var lc = toLayerLocal(l3, c);
+          var px = lc.x / l3.scale, py = lc.y / l3.scale;
+          if (idx === 0) actx.moveTo(px, py); else actx.lineTo(px, py);
+        });
+        actx.closePath();
+        actx.fill();
+        actx.restore();
+        accErased = true;
+      }
+    }
+    var parts = [];
+    if (nPath) parts.push(nPath + ' 块选区');
+    if (nCur) parts.push('正在画的块');
+    if (accErased) parts.push('魔术棒选区区域');
+    compMsg(parts.length ? '已清除 ' + parts.join('、') : '清除范围内没有选区（可扩大范围再试）');
+    drawComp();
+  }
+  $('btnPolyErase').addEventListener('click', function(){
+    if (!comp.crop || comp.crop.kind === 'rect') return;
+    comp.crop.erasePoly = !comp.crop.erasePoly;
+    comp.crop.erasePts = null; comp.crop.eraseHover = null;
+    comp.crop.erase = false; comp.crop.eraseRect = null;   // 互斥退出矩形清除
+    compMsg(comp.crop.erasePoly ? '多边形清除：点击落点围一圈，双击闭合执行清除（可连续多个）' : '已退出多边形清除');
+    drawComp();
+  });
+  $('btnRectErase').addEventListener('click', function(){
+    if (!comp.crop || comp.crop.kind === 'rect') return;
+    comp.crop.erase = !comp.crop.erase;
+    comp.crop.eraseRect = null;
+    comp.crop.erasePoly = false; comp.crop.erasePts = null; comp.crop.eraseHover = null;   // 互斥退出多边形清除
+    compMsg(comp.crop.erase ? '框选清除：在画布上拖一个矩形，与之相交的选区将被清除' : '已退出框选清除');
+    drawComp();
   });
   $('btnLassoClear').addEventListener('click', function(){
     if (comp.crop){
@@ -3858,6 +4132,38 @@
       ctx.globalAlpha = 0.45;
       ctx.drawImage(ls.acc, -aw / 2, -ah / 2, aw, ah);
       ctx.setTransform(1, 0, 0, 1, 0, 0);   // 恢复画布基础变换
+    }
+    if (ls.eraseRect && ls.eraseRect.w > 0){          // 框选清除：红色矩形预览
+      var erc = ls.eraseRect;
+      ctx.save();
+      ctx.fillStyle = 'rgba(229,57,53,0.15)';
+      ctx.strokeStyle = 'rgba(229,57,53,0.95)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([6, 4]);
+      ctx.fillRect(erc.x, erc.y, erc.w, erc.h);
+      ctx.strokeRect(erc.x, erc.y, erc.w, erc.h);
+      ctx.restore();
+    }
+    if (ls.erasePts && ls.erasePts.length){         // 多边形清除：已落顶点虚线 + 橡皮筋
+      ctx.save();
+      ctx.strokeStyle = 'rgba(229,57,53,0.95)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([8, 5]);
+      ctx.beginPath();
+      ls.erasePts.forEach(function(pt, k){
+        if (k === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
+      });
+      if (ls.eraseHover) ctx.lineTo(ls.eraseHover.x, ls.eraseHover.y);
+      if (ls.erasePts.length >= 3) ctx.closePath();
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ls.erasePts.forEach(function(pt){
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 4, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff'; ctx.fill();
+        ctx.strokeStyle = 'rgba(229,57,53,0.9)'; ctx.lineWidth = 1.5; ctx.stroke();
+      });
+      ctx.restore();
     }
     drawGuide(ctx, ls.guide);
     ls.polys.forEach(function(pl){ drawPoly(pl); });
