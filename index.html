@@ -246,6 +246,10 @@
   .comp-tools button:disabled{opacity:.4; cursor:default}
   .comp-tools .val{font-size:12px; color:var(--ink-2); min-width:44px; text-align:center}
   .comp-tools .tools-toggle{border:none; background:transparent; padding:2px 5px; font-size:14px; color:var(--ink-2)}
+  .recent-swatches{display:none; gap:5px; flex-wrap:wrap; align-items:center; margin:4px 0 2px 8px}
+  .recent-swatches.has{display:flex}
+  .recent-swatches .swatch{width:18px; height:18px; flex:none; box-sizing:border-box; border-radius:5px; border:1px solid var(--line); cursor:pointer; padding:0}
+  .recent-swatches .swatch:hover{transform:scale(1.15)}
   .tools-restore{                                  /* 工具栏隐藏后的悬浮球（左上角） */
     position:absolute; top:12px; left:12px; z-index:6;
     width:44px; height:44px; border:none; border-radius:50%;
@@ -464,6 +468,12 @@
       <div class="row">
         <label>阴影色</label>
         <input type="color" id="shadowColor" value="#000000">
+      </div>
+      <div class="row">
+        <label>文字描边</label>
+        <input type="range" id="textStrokeW" min="0" max="20" step="1" value="0" style="flex:1">
+        <span class="val" id="textStrokeWVal">0</span>
+        <input type="color" id="textStrokeColor" value="#ffffff">
       </div>
     </div>
 
@@ -717,6 +727,24 @@
         <button id="btnFrameClose" class="ghost" style="flex:1; display:none">闭合当前框</button>
         <button id="btnFrameDone" class="ghost" style="flex:1; display:none">完成画框</button>
       </div>
+      <div class="btns">
+        <button id="btnGridDraw" class="ghost" style="flex:1">分格画框</button>
+      </div>
+      <div class="row" id="splitWRow" style="display:none">
+        <label>内线宽</label>
+        <input type="range" id="splitW" min="0" max="30" value="6" style="flex:1">
+        <span class="val" id="splitWVal">6</span>
+      </div>
+      <div class="row" id="splitOuterRow" style="display:none">
+        <label>外线宽</label>
+        <input type="range" id="splitOuterW" min="0" max="30" value="12" style="flex:1">
+        <span class="val" id="splitOuterWVal">12</span>
+      </div>
+      <div class="btns" id="splitBtns" style="display:none">
+        <button id="btnSplitUndo" class="ghost" style="flex:1">撤销分割</button>
+        <button id="btnSplitReset" class="ghost" style="flex:1">重置</button>
+        <button id="btnSplitDone" style="flex:1">完成分格</button>
+      </div>
       <div class="row">
         <label>框线宽</label>
         <input type="range" id="frameW" min="0" max="30" value="0" style="flex:1">
@@ -960,6 +988,8 @@
       shadow: chk('shadow'),
       shadowBlur: num('shadowBlur'),
       shadowColor: str('shadowColor'),
+      textStrokeW: num('textStrokeW'),
+      textStrokeColor: str('textStrokeColor'),
       alignH: str('alignH'),
       alignV: str('alignV'),
       lineHeight: num('lineHeight'),
@@ -1898,6 +1928,13 @@
       ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0;
     }
     ctx.fillStyle = s.color;
+    var tsw = s.textStrokeW || 0;                    // 文字描边（漫画字轮廓效果），先描后填
+    if (tsw > 0){
+      ctx.lineJoin = 'round';
+      ctx.miterLimit = 2;
+      ctx.lineWidth = tsw;
+      ctx.strokeStyle = s.textStrokeColor || '#ffffff';
+    }
 
     var lo = g.lo;
     if (s.direction === 'vertical'){
@@ -1924,9 +1961,11 @@
             ctx.save();
             ctx.translate(cx + off, cy - off);
             ctx.rotate(Math.PI / 2);
+            if (tsw > 0) ctx.strokeText(it.ch, 0, 0);
             ctx.fillText(it.ch, 0, 0);
             ctx.restore();
           } else {
+            if (tsw > 0) ctx.strokeText(it.ch, cx, cy);
             ctx.fillText(it.ch, cx, cy);
           }
           y += it.adv;
@@ -1945,6 +1984,7 @@
         var x = lx;
         for (var t = 0; t < line.chars.length; t++){
           var c = line.chars[t];
+          if (tsw > 0) ctx.strokeText(c.ch, x + (c.adv - s.letterSpacing) / 2, cyy);
           ctx.fillText(c.ch, x + (c.adv - s.letterSpacing) / 2, cyy);
           x += c.adv;
         }
@@ -2493,7 +2533,7 @@
   // ---------- 绑定 ----------
   var pairs = [['fontSize','fontSizeVal',0,'',1],['lineHeight','lineHeightVal',2,'',1],['letterSpacing','letterSpacingVal',0,'',1],
                ['padding','paddingVal',0,'',1],['bgOpacity','bgOpacityVal',0,'',1],['borderWidth','borderWidthVal',0,'',1],
-               ['radius','radiusVal',0,'',1],['shadowBlur','shadowBlurVal',0,'',1],
+               ['radius','radiusVal',0,'',1],['shadowBlur','shadowBlurVal',0,'',1],['textStrokeW','textStrokeWVal',0,'',1],
                ['tailAngle','tailAngleVal',0,'°',1],['tailLen','tailLenVal',0,'',1],
                ['tailWidth','tailWidthVal',0,'',1],['tailCurl','tailCurlVal',2,'',0.01],
                ['wobbleAmp','wobbleAmpVal',0,'%',1],['spikes','spikesVal',0,'',1]];
@@ -3299,6 +3339,57 @@
       drawLayerHandles(ctx, layers[comp.act]);
     }
     drawFramesOverlay(ctx);
+    drawSplitOverlay(ctx);
+  }
+  // 分格模式预览：每格按内线宽描边（相邻共享边两半宽叠合 = 内线宽），外框按外线宽；拖动中画橡皮筋与贯穿分割线
+  function drawSplitOverlay(ctx){
+    if (!comp.splitOn || !comp.split) return;
+    var lineC = $('frameLineColor').value || '#000';
+    var iw = parseFloat($('splitW').value) || 0;
+    var ow = parseFloat($('splitOuterW').value) || 0;
+    ctx.save();
+    ctx.setLineDash([]);
+    ctx.strokeStyle = lineC;
+    if (iw > 0){
+      ctx.lineWidth = iw;
+      comp.split.polys.forEach(function(pts){
+        var dps = splitFramePts(pts, iw);              // 贴边顶点外移：外缘边线画到画布外，四周不留半宽残留
+        ctx.beginPath();
+        dps.forEach(function(pt, k){
+          if (k === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
+        });
+        ctx.closePath();
+        ctx.stroke();
+      });
+    }
+    if (ow > 0){
+      ctx.lineWidth = ow;
+      ctx.strokeRect(ow / 2, ow / 2, comp.W - ow, comp.H - ow);
+    }
+    var dg = comp.split.drag;
+    if (dg && dg.hover){
+      ctx.save();
+      ctx.strokeStyle = 'rgba(16,185,129,0.9)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(dg.p0.x, dg.p0.y);
+      ctx.lineTo(dg.hover.x, dg.hover.y);
+      ctx.stroke();
+      if (dg.guide) drawGuide(ctx, dg.guide);          // 水平/垂直/平行吸附辅助线
+      var seg = clipLineToPoly(comp.split.polys[dg.ri], dg.p0, dg.hover);
+      if (seg){                                // 延长穿过所在分格的分割线预览
+        ctx.strokeStyle = 'rgba(16,185,129,0.95)';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([10, 6]);
+        ctx.beginPath();
+        ctx.moveTo(seg[0].x, seg[0].y);
+        ctx.lineTo(seg[1].x, seg[1].y);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    ctx.restore();
   }
   // 选中层的高亮与手柄（预览专用）：右下白点 = 缩放，顶部白点 = 旋转
   function layerHandles(l){
@@ -3588,6 +3679,15 @@
       compDrag = { mode: 'cropNew', p0: p, r0: null };
       return;
     }
+    if (comp.splitOn && comp.split){                // 分格模式：按下记录所在分格，拖动划分割线
+      var sr = findSplitRect(p);
+      if (sr >= 0){
+      compDrag = { mode: 'split', ri: sr, p0: p };
+      comp.split.drag = null;
+      }
+      drawComp();
+      return;
+    }
     // 画框模式（逐段拖拽定顶点）：无顶点时按下即落第一个顶点；已有顶点时按下只记手势，
     // 拖动期间仅显示「上一顶点 → 手指」的直线橡皮筋，松手才落下新顶点
     if (comp.mode === 'frame'){
@@ -3663,6 +3763,29 @@
     }
     if (comp.crop && comp.crop.erasePoly){                // 多边形清除：下一点橡皮筋
       comp.crop.eraseHover = compPt(e);
+      drawComp();
+      return;
+    }
+    if (compDrag && compDrag.mode === 'split' && comp.splitOn){     // 分格：橡皮筋跟手 + 吸附（水平/垂直/平行辅助线）
+      var qs = compPt(e);
+      var dsp = compDrag;
+      var cell = comp.split.polys[dsp.ri];
+      if (!cell){ compDrag = null; return; }
+      var fin = { p: qs, g: null };
+      var hv = snapGuide(qs, cell);                     // 与分格顶点水平/垂直对齐
+      if (Math.abs(qs.y - dsp.p0.y) < 10){              // 与起点水平对齐 → 纯横线
+        fin.p = { x: qs.x, y: dsp.p0.y };
+        fin.g = { x: null, y: dsp.p0.y };
+      } else if (Math.abs(qs.x - dsp.p0.x) < 10){       // 与起点垂直对齐 → 纯竖线
+        fin.p = { x: dsp.p0.x, y: qs.y };
+        fin.g = { x: dsp.p0.x, y: null };
+      } else if (hv.g.x !== null || hv.g.y !== null){
+        fin.p = hv.p; fin.g = hv.g;
+      } else {
+        var par = snapSplitParallel(dsp.p0, qs, comp.split.polys);   // 斜线与已有分格边平行吸附
+        if (par){ fin.p = par.p; fin.g = { line: par.seg }; }
+      }
+      comp.split.drag = { ri: dsp.ri, p0: dsp.p0, hover: fin.p, guide: fin.g };
       drawComp();
       return;
     }
@@ -3781,6 +3904,23 @@
         drawComp();
       } else if (comp.mode === 'frame'){
         comp.framePress = null;                               // pointercancel：丢弃未松手的顶点
+      }
+      if (compDrag && compDrag.mode === 'split' && comp.splitOn){     // 分格收尾：沿所画直线把该格一分为二
+        var dsp2 = comp.split.drag;
+        comp.split.drag = null;
+        if (dsp2 && dsp2.hover && dist(dsp2.p0, dsp2.hover) > 12){
+          var halves = splitPoly(comp.split.polys[dsp2.ri], dsp2.p0, dsp2.hover);
+          if (halves){
+            comp.split.hist.push(comp.split.polys.map(function(ps2){ return ps2.map(function(pt2){ return { x: pt2.x, y: pt2.y }; }); }));
+            comp.split.polys = comp.split.polys.slice(0, dsp2.ri).concat(halves, comp.split.polys.slice(dsp2.ri + 1));
+            compMsg('已分割，现在 ' + comp.split.polys.length + ' 格（撤销分割可回退）');
+          } else {
+            compMsg('分割线太贴近格边，未产生分割（往格子中间画再试）');
+          }
+        }
+        compDrag = null;
+        drawComp();
+        return;
       }
       if (compDrag && compDrag.mode === 'rectErase' && comp.crop){  // 矩形清除收尾
         var er2 = comp.crop.eraseRect;
@@ -4290,6 +4430,8 @@
   var compBgCustom = '#ffffff';                    // 记住自定义取色器的当前值
   function syncBgPicker(){                         // 自定义色板只在选中「自定义…」时显示
     $('compBgColor').style.display = $('compBg').value === 'custom' ? '' : 'none';
+    var rb = document.getElementById('recent_compBgColor');
+    if (rb) rb.style.display = $('compBg').value === 'custom' ? '' : 'none';
   }
   $('compBg').addEventListener('change', function(){
     pushSnap();
@@ -4322,7 +4464,7 @@
     return true;
   }
   function syncFrameBtns(){
-    $('btnFrameDraw').style.display = comp.mode === 'frame' ? 'none' : '';
+    $('btnFrameDraw').style.display = (comp.mode === 'frame' && comp.splitOn) ? 'none' : '';
     $('btnFrameClose').style.display = comp.mode === 'frame' ? '' : 'none';
     $('btnFrameDone').style.display = comp.mode === 'frame' ? '' : 'none';
     var has = comp.mode !== 'frame' && comp.actFrame >= 0 && comp.frames[comp.actFrame];
@@ -4377,6 +4519,148 @@
       compMsg('当前顶点不足 3 个，无法闭合');
     }
   });
+  // ---------- 分格画框：用分割线把画布递归划分成多个分格，完成后转为普通漫画框 ----------
+  comp.splitOn = false; comp.split = null;
+  function syncSplitBtns(){
+    var on = !!comp.splitOn;
+    $('splitWRow').style.display = on ? '' : 'none';
+    $('splitOuterRow').style.display = on ? '' : 'none';
+    $('splitBtns').style.display = on ? '' : 'none';
+    $('btnGridDraw').textContent = on ? '退出分格' : '分格画框';
+    syncFrameBtns();
+  }
+  function findSplitRect(p){                       // 命中的最小分格（后划分的优先）
+    for (var i = comp.split.polys.length - 1; i >= 0; i--){
+      if (pointInPoly(comp.split.polys[i], p)) return i;
+    }
+    return -1;
+  }
+  // 直线（过 a、b）切凸多边形 → 两个子多边形；贴边切不出有效两块时返回 null
+  function splitPoly(pts, a, b){
+    var dx = b.x - a.x, dy = b.y - a.y;
+    var sides = pts.map(function(pt){ return (pt.x - a.x) * dy - (pt.y - a.y) * dx; });
+    var P1 = [], P2 = [];
+    for (var i = 0; i < pts.length; i++){
+      var k = (i + 1) % pts.length;
+      var s1 = sides[i], s2 = sides[k];
+      if (s1 >= 0) P1.push(pts[i]);
+      if (s1 <= 0) P2.push(pts[i]);
+      if ((s1 > 0 && s2 < 0) || (s1 < 0 && s2 > 0)){
+        var t = s1 / (s1 - s2);
+        var ip = { x: pts[i].x + (pts[k].x - pts[i].x) * t, y: pts[i].y + (pts[k].y - pts[i].y) * t };
+        P1.push(ip); P2.push(ip);
+      }
+    }
+    if (P1.length < 3 || P2.length < 3) return null;
+    return [P1, P2];
+  }
+  // 直线（过 a、b）与凸多边形的交段（预览用）：收集直线与各边的交点，无交返回 null
+  function clipLineToPoly(pts, a, b){
+    var ux = b.x - a.x, uy = b.y - a.y;
+    if (!ux && !uy) return null;
+    var hits = [];
+    for (var i = 0; i < pts.length; i++){
+      var q1 = pts[i], q2 = pts[(i + 1) % pts.length];
+      var ex = q2.x - q1.x, ey = q2.y - q1.y;
+      var den = ux * ey - uy * ex;
+      if (Math.abs(den) < 1e-9) continue;
+      var s = ((q1.x - a.x) * uy - (q1.y - a.y) * ux) / den;   // 交点在边上的参数
+      if (s < 0 || s > 1) continue;
+      var ip = { x: q1.x + ex * s, y: q1.y + ey * s };
+      if (!hits.length || Math.hypot(ip.x - hits[0].x, ip.y - hits[0].y) > 1) hits.push(ip);
+    }
+    if (hits.length < 2) return null;
+    return hits;
+  }
+  // 分格贴边顶点外移：贴画布边的顶点向外偏移线宽，使格外缘边线整体画在画布外——
+  // 外线宽为 0 时四周干干净净（无格线半宽残留），外线宽 > 0 时外框独占画布边缘
+  function splitFramePts(pts, w){
+    var m = Math.max(w, 2);
+    return pts.map(function(p){
+      var x = p.x, y = p.y;
+      if (x < 1) x = -m; else if (x > comp.W - 1) x = comp.W + m;
+      if (y < 1) y = -m; else if (y > comp.H - 1) y = comp.H + m;
+      return { x: x, y: y };
+    });
+  }
+  // 分格画线平行吸附：拖动方向与任一分格的某条边平行（~4.6° 内）时，把终点方向调整为
+  // 与该边平行（保持原拖动长度，位置仍由拖动决定，取方向差最小的一条边），返回调整点与参考边
+  function snapSplitParallel(p0, hover, polys){
+    var dx0 = hover.x - p0.x, dy0 = hover.y - p0.y;
+    var len0 = Math.hypot(dx0, dy0);
+    if (len0 < 12) return null;
+    var best = null, bd = 0.08;
+    polys.forEach(function(pts){
+      for (var i = 0; i < pts.length; i++){
+        var q1 = pts[i], q2 = pts[(i + 1) % pts.length];
+        var ex = q2.x - q1.x, ey = q2.y - q1.y;
+        var el = Math.hypot(ex, ey);
+        if (el < 1e-6) continue;
+        var sinDiff = Math.abs(dx0 * ey - dy0 * ex) / (len0 * el);
+        if (sinDiff >= bd) continue;                                 // 不够平行，取方向差最小者
+        bd = sinDiff;
+        var t = (dx0 * ex + dy0 * ey) / (el * el);                   // 原拖动在边方向上的投影符号（保持拖动长度）
+        var sg = t >= 0 ? 1 : -1;
+        best = { p: { x: p0.x + ex / el * len0 * sg, y: p0.y + ey / el * len0 * sg },
+                 seg: { x1: q1.x, y1: q1.y, x2: q2.x, y2: q2.y } };
+      }
+    });
+    return best;
+  }
+  $('btnGridDraw').addEventListener('click', function(){
+    if (!comp.splitOn){
+      comp.crop = null; $('compCropGroup').style.display = 'none'; syncCompSel();
+      if (comp.mode === 'frame'){                  // 与画框模式互斥：先收尾画框
+        closeFrameCur();
+        comp.mode = 'normal'; comp.frameDraw = null;
+        syncFrameBtns();
+      }
+      comp.splitOn = true;
+      comp.split = { polys: [[{ x: 0, y: 0 }, { x: comp.W, y: 0 }, { x: comp.W, y: comp.H }, { x: 0, y: comp.H }]], hist: [], drag: null };
+      comp.actFrame = -1;
+      compMsg('分格模式：在分格内按住拖动画直线分格（横、竖、斜都行），完成分格生成漫画框');
+    } else {
+      comp.splitOn = false; comp.split = null; compDrag = null;
+      compMsg('已退出分格模式（未生成的分割已丢弃）');
+    }
+    renderFrameList();
+    syncSplitBtns();
+    drawComp();
+  });
+  $('btnSplitUndo').addEventListener('click', function(){
+    if (!comp.split || !comp.split.hist.length) return;
+    comp.split.polys = comp.split.hist.pop();
+    compMsg('已撤销上一次分割（' + comp.split.polys.length + ' 格）');
+    drawComp();
+  });
+  $('btnSplitReset').addEventListener('click', function(){
+    if (!comp.split) return;
+    comp.split.polys = [[{ x: 0, y: 0 }, { x: comp.W, y: 0 }, { x: comp.W, y: comp.H }, { x: 0, y: comp.H }]];
+    comp.split.hist = [];
+    compMsg('已重置为整块画布');
+    drawComp();
+  });
+  function finishSplit(){                          // 分格转为漫画框（复用图片绑定/导出/微调）
+    if (!comp.splitOn || !comp.split) return;
+    var lineC = $('frameLineColor').value || '#000';
+    var iw = parseFloat($('splitW').value) || 0;
+    var ow = parseFloat($('splitOuterW').value) || 0;
+    pushSnap();                                  // 完成前入历史，撤销可整体回退
+    comp.split.polys.forEach(function(pts){
+      comp.frames.push({ id: ++comp.frameSeq, w: iw, color: lineC, pts: splitFramePts(pts, iw) });
+    });
+    if (ow > 0){
+      comp.frames.push({ id: ++comp.frameSeq, w: ow, color: lineC,
+        pts: [{ x: 0, y: 0 }, { x: comp.W, y: 0 }, { x: comp.W, y: comp.H }, { x: 0, y: comp.H }] });
+    }
+    var n = comp.split.polys.length;
+    comp.splitOn = false; comp.split = null;
+    syncSplitBtns(); renderFrameList(); drawComp();
+    compMsg('分格完成：' + n + ' 格已生成漫画框（可拖顶点微调）');
+  }
+  $('btnSplitDone').addEventListener('click', finishSplit);
+  $('splitW').addEventListener('input', function(){ $('splitWVal').textContent = this.value; drawComp(); });
+  $('splitOuterW').addEventListener('input', function(){ $('splitOuterWVal').textContent = this.value; drawComp(); });
   $('btnFrameDone').addEventListener('click', function(){
     comp.framePress = null;                          // 退出画框模式时丢弃未松手的划动
     // 没双击闭合的框在这里自动闭合保存，不会再被丢掉
@@ -4481,6 +4765,61 @@
       compMsg('已导出合成 PNG（' + scale + 'x）');
     }, 'image/png');
   });
+
+  // ---------- 最近使用颜色：全局最近 8 色，各取色器下方一键复用（本地持久化） ----------
+  var RECENT_KEY = 'btg.recentColors', RECENT_MAX = 8, recentTimer = null;
+  function getRecent(){
+    try { return JSON.parse(localStorage.getItem(RECENT_KEY)) || []; } catch (e) { return []; }
+  }
+  function renderRecents(){
+    var list = getRecent();
+    var bgSel = document.getElementById('compBg');
+    var bgCustom = bgSel ? bgSel.value === 'custom' : false;   // 底色色板仅「自定义…」时显示
+    document.querySelectorAll('.recent-swatches').forEach(function(box){
+      box.innerHTML = '';
+      if (box.id === 'recent_compBgColor') box.style.display = bgCustom ? '' : 'none';
+      box.classList.toggle('has', list.length > 0);
+      list.forEach(function(c){
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'swatch';
+        b.style.background = c; b.title = c;
+        b.addEventListener('click', function(){
+          var inp = box._for;
+          if (!inp) return;
+          inp.value = c;
+          inp.dispatchEvent(new Event('input', { bubbles: true }));
+          inp.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+        box.appendChild(b);
+      });
+    });
+  }
+  function pushRecent(hex){
+    if (!/^#[0-9a-fA-F]{6}$/.test(hex || '')) return;
+    var list = getRecent().filter(function(c){ return c.toLowerCase() !== hex.toLowerCase(); });
+    list.unshift(hex);
+    if (list.length > RECENT_MAX) list.length = RECENT_MAX;
+    try { localStorage.setItem(RECENT_KEY, JSON.stringify(list)); } catch (e) {}
+    renderRecents();
+  }
+  function pushRecentSoon(hex){                    // 拖动取色器 input 高频触发 → 防抖后入列
+    clearTimeout(recentTimer);
+    recentTimer = setTimeout(function(){ pushRecent(hex); }, 250);
+  }
+  ['color','shadowColor','textStrokeColor','bgColor','borderColor','compBgColor','frameLineColor','frameFillColor'].forEach(function(id){
+    var inp = document.getElementById(id);
+    if (!inp) return;
+    var box = document.createElement('div');
+    box.className = 'recent-swatches';
+    box.id = 'recent_' + id;
+    box._for = inp;
+    var row = inp.closest('.row') || inp.parentElement;
+    row.insertAdjacentElement('afterend', box);
+    inp.addEventListener('input', function(){ pushRecentSoon(this.value); });
+    inp.addEventListener('change', function(){ pushRecent(this.value); });
+  });
+  renderRecents();
+  syncBgPicker();                          // 容器就绪后重新同步底色色板显隐
 })();
 </script>
 </body>
