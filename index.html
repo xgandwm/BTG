@@ -121,6 +121,7 @@
   }
   .row{display:flex; align-items:center; gap:10px; margin:9px 0}
   .row>label{flex:none; width:72px; color:var(--ink-2); font-size:13px}
+  .row>label.chk{width:auto}   /* 勾选框说明文字按内容宽度，不被 72px 标签列挤成竖排 */
   .row input[type="text"], .row select, .row textarea{min-width:0}   /* 允许收缩，防止把行尾按钮挤出卡片 */
   /* number 输入去掉自带上下箭头：占宽度且挤压数值显示（如画布尺寸 1080 被截成 1） */
   .comp-panel input[type="number"]{appearance:textfield; -moz-appearance:textfield; min-width:0}
@@ -780,6 +781,53 @@
           <option value="d2">对角⇖</option>
         </select>
       </div>
+      <div class="row">
+        <label class="chk" style="flex:1"><input type="checkbox" id="compSpeedOn"> 速度线（叠加在底色上）</label>
+      </div>
+      <div id="compSpeedBox" style="display:none">
+        <div class="row">
+          <label>方向</label>
+          <select id="compSpeedMode" style="flex:1"><option value="radial" selected>放射四周</option><option value="linear">统一方向</option></select>
+        </div>
+        <div class="row">
+          <label class="chk" style="flex:1" title="仅放射模式有效"><input type="checkbox" id="compSpeedInward"> 由外向内（集中线）</label>
+        </div>
+        <div class="row">
+          <label>有线角度</label>
+          <input type="text" id="compSpeedArcs" value="" placeholder="如 0-90,180-270（留空=全周）" style="flex:1">
+        </div>
+        <div class="row">
+          <label>角度</label>
+          <input type="range" id="compSpeedAngle" min="0" max="359" value="0" style="flex:1">
+          <span class="val" id="compSpeedAngleVal">0°</span>
+        </div>
+        <div class="row">
+          <label>随机间隔</label>
+          <input type="range" id="compSpeedGap" min="4" max="60" value="14" style="flex:1">
+          <span class="val" id="compSpeedGapVal">14</span>
+        </div>
+        <div class="row">
+          <label>粗细</label>
+          <input type="range" id="compSpeedWidth" min="1" max="8" value="2" style="flex:1">
+          <span class="val" id="compSpeedWidthVal">2</span>
+        </div>
+        <div class="row">
+          <label>渐隐位置</label>
+          <input type="range" id="compSpeedFade" min="0" max="100" value="0" style="flex:1" title="0=不渐隐；从线条起点渐变，到设定位置消失">
+          <span class="val" id="compSpeedFadeVal">0%</span>
+        </div>
+        <div class="row">
+          <label>线色 / 透明</label>
+          <input type="color" id="compSpeedColor" value="#000000" style="width:36px; padding:2px; flex:none">
+          <input type="range" id="compSpeedOpacity" min="5" max="100" value="100" style="flex:1">
+          <span class="val" id="compSpeedOpacityVal">100</span>
+        </div>
+        <div class="row">
+          <label>&nbsp;</label>
+          <button id="compSpeedReseed" class="ghost" style="flex:1">换一组随机间隔</button>
+          <input type="hidden" id="compSpeedSeed" value="12345">
+        </div>
+      </div>
     </div>
 
     <div class="group">
@@ -847,6 +895,53 @@
           <option value="d1">对角⇘</option>
           <option value="d2">对角⇖</option>
         </select>
+      </div>
+      <div class="row" id="frameSpeedOnRow" style="display:none">
+        <label class="chk" style="flex:1"><input type="checkbox" id="frameSpeedOn"> 框内速度线（叠加在底色上）</label>
+      </div>
+      <div id="frameSpeedBox" style="display:none">
+        <div class="row">
+          <label>方向</label>
+          <select id="frameSpeedMode" style="flex:1"><option value="radial" selected>放射四周</option><option value="linear">统一方向</option></select>
+        </div>
+        <div class="row">
+          <label class="chk" style="flex:1" title="仅放射模式有效"><input type="checkbox" id="frameSpeedInward"> 由外向内（集中线）</label>
+        </div>
+        <div class="row">
+          <label>有线角度</label>
+          <input type="text" id="frameSpeedArcs" value="" placeholder="0-90,180-270（留空=全周）" style="flex:1">
+        </div>
+        <div class="row">
+          <label>角度</label>
+          <input type="range" id="frameSpeedAngle" min="0" max="359" value="0" style="flex:1">
+          <span class="val" id="frameSpeedAngleVal">0°</span>
+        </div>
+        <div class="row">
+          <label>随机间隔</label>
+          <input type="range" id="frameSpeedGap" min="4" max="60" value="14" style="flex:1">
+          <span class="val" id="frameSpeedGapVal">14</span>
+        </div>
+        <div class="row">
+          <label>粗细</label>
+          <input type="range" id="frameSpeedWidth" min="1" max="8" value="2" style="flex:1">
+          <span class="val" id="frameSpeedWidthVal">2</span>
+        </div>
+        <div class="row">
+          <label>渐隐位置</label>
+          <input type="range" id="frameSpeedFade" min="0" max="100" value="0" style="flex:1" title="0=不渐隐；从线条起点渐变，到设定位置消失">
+          <span class="val" id="frameSpeedFadeVal">0%</span>
+        </div>
+        <div class="row">
+          <label>线色 / 透明</label>
+          <input type="color" id="frameSpeedColor" value="#000000" style="width:36px; padding:2px; flex:none">
+          <input type="range" id="frameSpeedOpacity" min="5" max="100" value="100" style="flex:1">
+          <span class="val" id="frameSpeedOpacityVal">100</span>
+        </div>
+        <div class="row">
+          <label>&nbsp;</label>
+          <button id="frameSpeedReseed" class="ghost" style="flex:1">换一组随机间隔</button>
+          <input type="hidden" id="frameSpeedSeed" value="12345">
+        </div>
       </div>
     </div>
 
@@ -2902,17 +2997,17 @@
   // 当前页状态始终实时反映在 comp/layers；切页时换入换出。隐藏页仍可编辑，只是不参与导出。
   function cloneLayerList(L){ return L.map(function(l){ return Object.assign({}, l); }); }
   function cloneFrames(F){ return F.map(function(f){ return { id: f.id, w: f.w, color: f.color,
-    fill: f.fill, fillColor: f.fillColor, bg: f.bg,
+    fill: f.fill, fillColor: f.fillColor, bg: f.bg, speedBg: f.speedBg,
     pts: f.pts.map(function(p){ return { x: p.x, y: p.y }; }) }; }); }
   function cloneDraw(FD){ return FD ? { pts: FD.pts.map(function(p){ return { x: p.x, y: p.y }; }) } : null; }
   function curState(){
-    return { L: cloneLayerList(layers), W: comp.W, H: comp.H, bg: comp.bg, act: comp.act,
+    return { L: cloneLayerList(layers), W: comp.W, H: comp.H, bg: comp.bg, SL: comp.speedBg || null, act: comp.act,
       F: cloneFrames(comp.frames), AF: comp.actFrame, FD: cloneDraw(comp.frameDraw),
       FS: comp.frameSeq || 0, SO: !!comp.splitOn,
       SP: comp.split ? JSON.parse(JSON.stringify(comp.split)) : null };
   }
   function cloneState(st){
-    return { L: cloneLayerList(st.L), W: st.W, H: st.H, bg: st.bg, act: st.act,
+    return { L: cloneLayerList(st.L), W: st.W, H: st.H, bg: st.bg, SL: st.SL || null, act: st.act,
       F: cloneFrames(st.F), AF: st.AF, FD: cloneDraw(st.FD),
       FS: st.FS || 0, SO: !!st.SO, SP: st.SP ? JSON.parse(JSON.stringify(st.SP)) : null };
   }
@@ -2922,7 +3017,7 @@
   // 把某页状态灌回当前 comp/layers 并同步 UI（历史恢复与切页共用）
   function applyState(st){
     layers = cloneLayerList(st.L);
-    comp.W = st.W; comp.H = st.H; comp.bg = st.bg; comp.act = st.act;
+    comp.W = st.W; comp.H = st.H; comp.bg = st.bg; comp.speedBg = st.SL || null; comp.act = st.act;
     comp.frames = cloneFrames(st.F);
     comp.actFrame = st.AF === -2 ? -2 : (st.AF >= 0 && st.AF < comp.frames.length ? st.AF : -1);  // -2 = 上传目标「整个画布」
     comp.frameDraw = cloneDraw(st.FD);
@@ -2947,6 +3042,9 @@
     else { sel.value = 'custom'; compBgCustom = comp.bg; }
     if (typeof syncBgPicker === 'function') syncBgPicker();
     $('compBgColor').value = (comp.bg && comp.bg.slice(0, 5) == 'grad:') ? '#ffffff' : (comp.bg === null ? '#ffffff' : (comp.bg || '#ffffff'));
+    $('compSpeedOn').checked = !!comp.speedBg;
+    $('compSpeedBox').style.display = comp.speedBg ? '' : 'none';
+    if (comp.speedBg) syncSpeedUI('compSpeed', comp.speedBg);
     cvC.width = comp.W; cvC.height = comp.H;
     fitView();
     syncCompSel();
@@ -2991,18 +3089,18 @@
   }
   // 临时把某页状态灌入全局供渲染函数使用（同步执行，finally 复原；缩略图与导出共用）
   function withState(st, fn){
-    var old = { W: comp.W, H: comp.H, bg: comp.bg, act: comp.act, crop: comp.crop,
+    var old = { W: comp.W, H: comp.H, bg: comp.bg, speedBg: comp.speedBg, act: comp.act, crop: comp.crop,
       frames: comp.frames, actFrame: comp.actFrame, frameDraw: comp.frameDraw,
       frameSeq: comp.frameSeq, splitOn: comp.splitOn, split: comp.split, L: layers };
     try {
-      comp.W = st.W; comp.H = st.H; comp.bg = st.bg; comp.act = st.act;
+      comp.W = st.W; comp.H = st.H; comp.bg = st.bg; comp.speedBg = st.SL || null; comp.act = st.act;
       comp.frames = cloneFrames(st.F); comp.actFrame = st.AF; comp.frameDraw = cloneDraw(st.FD);
       comp.frameSeq = st.FS || 0; comp.splitOn = !!st.SO;
       comp.split = st.SP ? JSON.parse(JSON.stringify(st.SP)) : null;
       comp.crop = null; layers = cloneLayerList(st.L);
       return fn();
     } finally {
-      comp.W = old.W; comp.H = old.H; comp.bg = old.bg; comp.act = old.act; comp.crop = old.crop;
+      comp.W = old.W; comp.H = old.H; comp.bg = old.bg; comp.speedBg = old.speedBg; comp.act = old.act; comp.crop = old.crop;
       comp.frames = old.frames; comp.actFrame = old.actFrame; comp.frameDraw = old.frameDraw;
       comp.frameSeq = old.frameSeq; comp.splitOn = old.splitOn; comp.split = old.split; layers = old.L;
     }
@@ -3581,28 +3679,31 @@
     return col;
   }
   function drawFrameFill(ctx, f){
-    if (f.bg){                                     // 框内底色：填满整个框（纯色或渐变，图片叠在上面）
+    if (f.bg || f.speedBg){                        // 框内底色与速度线共存：先底色，再叠速度线，均裁在框内
       ctx.save();
       framePath(ctx, f);
       ctx.clip();
-      if (f.bg.slice(0, 5) == 'grad:'){            // 渐变沿框的包围盒铺满整格（每格完整过渡一次）
-        var bps = f.bg.split(':');
-        var bdir = bps[3] || 'v';
-        var bx0 = Infinity, by0 = Infinity, bx1 = -Infinity, by1 = -Infinity;
-        f.pts.forEach(function(pt){
-          bx0 = Math.min(bx0, pt.x); by0 = Math.min(by0, pt.y);
-          bx1 = Math.max(bx1, pt.x); by1 = Math.max(by1, pt.y);
-        });
-        var gx0 = bx0, gy0 = by0, gx1 = bx0, gy1 = by1;
-        if (bdir == 'h'){ gx1 = bx1; gy1 = by0; }
-        else if (bdir == 'd1'){ gx1 = bx1; gy1 = by1; }
-        else if (bdir == 'd2'){ gx0 = bx1; gy0 = by0; gx1 = bx0; gy1 = by1; }
-        var bg2 = ctx.createLinearGradient(gx0, gy0, gx1, gy1);
-        bg2.addColorStop(0, bps[1]);
-        bg2.addColorStop(1, bps[2]);
-        ctx.fillStyle = bg2;
-      } else ctx.fillStyle = f.bg;
-      ctx.fillRect(0, 0, comp.W, comp.H);
+      var bx0 = Infinity, by0 = Infinity, bx1 = -Infinity, by1 = -Infinity;
+      f.pts.forEach(function(pt){
+        bx0 = Math.min(bx0, pt.x); by0 = Math.min(by0, pt.y);
+        bx1 = Math.max(bx1, pt.x); by1 = Math.max(by1, pt.y);
+      });
+      if (f.bg){
+        if (f.bg.slice(0, 5) == 'grad:'){          // 渐变沿框的包围盒铺满整格（每格完整过渡一次）
+          var bps = f.bg.split(':');
+          var bdir = bps[3] || 'v';
+          var gx0 = bx0, gy0 = by0, gx1 = bx0, gy1 = by1;
+          if (bdir == 'h'){ gx1 = bx1; gy1 = by0; }
+          else if (bdir == 'd1'){ gx1 = bx1; gy1 = by1; }
+          else if (bdir == 'd2'){ gx0 = bx1; gy0 = by0; gx1 = bx0; gy1 = by1; }
+          var bg2 = ctx.createLinearGradient(gx0, gy0, gx1, gy1);
+          bg2.addColorStop(0, bps[1]);
+          bg2.addColorStop(1, bps[2]);
+          ctx.fillStyle = bg2;
+        } else ctx.fillStyle = f.bg;
+        ctx.fillRect(0, 0, comp.W, comp.H);
+      }
+      if (f.speedBg) paintSpeed(ctx, bx0, by0, bx1, by1, f.speedBg);
       ctx.restore();
     }
     if (!f.fill || f.fill === 'none') return;
@@ -3635,9 +3736,105 @@
     ctx.drawImage(l.img, l.sx, l.sy, l.sw, l.sh, -w / 2, -h / 2, w, h);
     ctx.restore();
   }
-  // 底色填充（预览与导出共用）：支持纯色与自定义线性渐变（grad:色1:色2:方向）
+  // ---------- 自定义速度线（画布底色 / 框内底色共用）----------
+  // 参数串：speed:模式:线色:不透明度:间隔:粗细:角度:随机种子:渐隐位置:由外向内:有线角度；种子固定 → 随机间隔每次重绘完全一致
+  // 渐隐位置 0 = 不渐隐；1~100 = 从线段起点沿线渐变，到该百分比处完全消失（之后透明）
+  // 由外向内 1 = 放射线从边缘向中心延伸（集中线）；0 = 从中心向四周扩散
+  // 有线角度如 "0-90,180-270"（0°=右，90°=下）；留空 = 全周，支持跨 0 的 "300-30"
+  function speedParams(str){
+    var p = String(str || '').split(':');
+    return { mode: p[1] === 'linear' ? 'linear' : 'radial', color: p[2] || '#000000',
+      opacity: Math.max(0, Math.min(100, parseInt(p[3], 10) || 100)),
+      gap: Math.max(2, parseInt(p[4], 10) || 14), width: Math.max(1, parseInt(p[5], 10) || 2),
+      angle: parseInt(p[6], 10) || 0, seed: (parseInt(p[7], 10) || 1) >>> 0,
+      fade: Math.max(0, Math.min(100, parseInt(p[8], 10) || 0)), inward: p[9] === '1',
+      arcs: (p[10] || '').replace(/[^\d,\-\.]/g, '') };
+  }
+  function parseSpeedArcs(str){                      // "0-90,180-270" → [[0,90],[180,270]]；空 = 全周
+    var out = [];
+    String(str || '').split(',').forEach(function(part){
+      var m = part.split('-');
+      if (m.length !== 2) return;
+      var a = parseFloat(m[0]), b = parseFloat(m[1]);
+      if (isNaN(a) || isNaN(b)) return;
+      out.push([((a % 360) + 360) % 360, ((b % 360) + 360) % 360]);
+    });
+    return out;
+  }
+  function speedAngleOn(th, arcs){                   // th 为弧度：是否被允许生成线
+    if (!arcs.length) return true;
+    var d = ((th * 180 / Math.PI) % 360 + 360) % 360;
+    return arcs.some(function(r){
+      return r[0] <= r[1] ? (d >= r[0] && d <= r[1]) : (d >= r[0] || d <= r[1]);
+    });
+  }
+  function mulberry32(a){                            // 确定性伪随机：同一 seed 永远同一组间隔
+    return function(){
+      a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  var speedCache = {};
+  function speedSegments(x0, y0, x1, y1, p){
+    var key = [x0 | 0, y0 | 0, x1 | 0, y1 | 0, p.mode, p.gap, p.angle, p.seed, p.inward ? 1 : 0, p.arcs].join(',');
+    if (speedCache[key]) return speedCache[key];
+    if (Object.keys(speedCache).length > 60) speedCache = {};
+    var rnd = mulberry32(p.seed), segs = [], w = x1 - x0, h = y1 - y0;
+    var cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, diag = Math.sqrt(w * w + h * h);
+    if (p.mode === 'linear'){                        // 全部平行，指向 angle 方向；间隔随机抖动
+      var a = p.angle * Math.PI / 180, dx = Math.cos(a), dy = Math.sin(a), nx = -dy, ny = dx;
+      var half = (Math.abs(nx * w) + Math.abs(ny * h)) / 2, len = diag * 1.5;
+      for (var q = -half, g1 = 0; q <= half && g1 < 4000; g1++){
+        var sx = cx + nx * q - dx * len / 2, sy = cy + ny * q - dy * len / 2;
+        segs.push([sx, sy, sx + dx * len, sy + dy * len]);
+        q += p.gap * (0.55 + 0.9 * rnd());
+      }
+    } else {                                         // radial：从中心向外围四周发射（角度步进随机抖动）
+      var R = diag / 2 * 1.35, a0 = p.angle * Math.PI / 180, arcs = parseSpeedArcs(p.arcs);
+      for (var th = a0, g2 = 0; th < a0 + Math.PI * 2 && g2 < 6000; g2++){
+        var r0 = R * (0.03 + 0.13 * rnd()), ca = Math.cos(th), sa = Math.sin(th);
+        if (speedAngleOn(th, arcs)){               // 只保留设定扇区内的线（随机序列不变 → 同种子位置稳定）
+          var sx = cx + ca * r0, sy = cy + sa * r0, ex = cx + ca * R, ey = cy + sa * R;
+          segs.push(p.inward ? [ex, ey, sx, sy] : [sx, sy, ex, ey]);  // 反向：从边缘延伸到中心
+        }
+        th += Math.max(0.003, p.gap / R * (0.55 + 0.9 * rnd()));
+      }
+    }
+    speedCache[key] = segs;
+    return segs;
+  }
+  function paintSpeed(ctx, x0, y0, x1, y1, str){    // 只画线条：底色（纯色/渐变/透明）由调用方先画，两者共存
+    var p = speedParams(str);
+    ctx.save();
+    ctx.globalAlpha = p.opacity / 100;
+    ctx.lineWidth = p.width;
+    var segs = speedSegments(x0, y0, x1, y1, p);
+    if (!p.fade){                                   // 不渐隐：所有线共用一个路径，一次描边
+      ctx.strokeStyle = p.color;
+      ctx.beginPath();
+      segs.forEach(function(s){ ctx.moveTo(s[0], s[1]); ctx.lineTo(s[2], s[3]); });
+      ctx.stroke();
+    } else {                                        // 渐隐：每条线沿自身方向渐变，到设定位置后完全透明
+      var t = Math.max(0.01, Math.min(1, p.fade / 100));
+      var opaque = hexToRgba(p.color, 1), clear = hexToRgba(p.color, 0);
+      segs.forEach(function(s){
+        var g = ctx.createLinearGradient(s[0], s[1], s[2], s[3]);
+        g.addColorStop(0, opaque);
+        g.addColorStop(t, clear);
+        g.addColorStop(1, clear);
+        ctx.strokeStyle = g;
+        ctx.beginPath();
+        ctx.moveTo(s[0], s[1]); ctx.lineTo(s[2], s[3]);
+        ctx.stroke();
+      });
+    }
+    ctx.restore();
+  }
+  // 底色填充（预览与导出共用）：先画底色（透明/纯色/渐变），再叠加可选速度线，二者共存
   function fillBg(ctx){
-    if (!comp.bg) return;
+    if (comp.bg){
     if (comp.bg.slice(0, 5) == 'grad:'){
       var ps = comp.bg.split(':');
       var dir = ps[3] || 'v';
@@ -3651,6 +3848,8 @@
       ctx.fillStyle = g;
     } else ctx.fillStyle = comp.bg;
     ctx.fillRect(0, 0, comp.W, comp.H);
+    }
+    if (comp.speedBg) paintSpeed(ctx, 0, 0, comp.W, comp.H, comp.speedBg);
   }
   function drawComp(){
     cvC.width = comp.W; cvC.height = comp.H;
@@ -4820,12 +5019,47 @@
   function gradStr(){                              // 渐变底色字符串（grad:色1:色2:方向）
       return 'grad:' + $('compGrad1').value + ':' + $('compGrad2').value + ':' + $('compGradDir').value;
   }
+  var SPEED_DEFAULT = 'speed:radial:#000000:100:14:2:0:12345:0:0:';
+  function speedStr(prefix){                       // 速度线参数串（随底色/框底色一起进快照与模板）
+    return 'speed:' + $(prefix + 'Mode').value + ':' + ($(prefix + 'Color').value || '#000000') + ':' +
+      $(prefix + 'Opacity').value + ':' + $(prefix + 'Gap').value + ':' + $(prefix + 'Width').value + ':' +
+      $(prefix + 'Angle').value + ':' + ($(prefix + 'Seed').value || 12345) + ':' + $(prefix + 'Fade').value +
+      ':' + ($(prefix + 'Inward').checked ? '1' : '0') + ':' + ($(prefix + 'Arcs').value || '').replace(/[:\s]/g, '');
+  }
+  function syncSpeedUI(prefix, str){               // 从参数串回填整套控件（切页/撤销/选框时调用）
+    var p = speedParams(str);
+    $(prefix + 'Seed').value = p.seed;
+    ['Mode', 'Color', 'Opacity', 'Gap', 'Width', 'Angle', 'Fade', 'Inward', 'Arcs'].forEach(function(k){
+      var el = $(prefix + k);
+      if (k === 'Inward') el.checked = p.inward;
+      else el.value = p[k.toLowerCase()];
+      if ($(prefix + k + 'Val')) $(prefix + k + 'Val').textContent = p[k.toLowerCase()] + (k === 'Angle' ? '°' : (k === 'Fade' ? '%' : ''));
+    });
+  }
+  function bindSpeedUI(prefix, apply){
+    var snap0 = null;
+    ['Mode', 'Color', 'Opacity', 'Gap', 'Width', 'Angle', 'Fade', 'Inward', 'Arcs'].forEach(function(k){
+      ['input', 'change'].forEach(function(ev){
+        $(prefix + k).addEventListener(ev, function(){
+          if (ev === 'input'){ if (!snap0) snap0 = snapAll(); apply(speedStr(prefix)); }
+          else if (snap0){ pushSnap(snap0); snap0 = null; apply(speedStr(prefix)); }
+          else apply(speedStr(prefix));
+        });
+      });
+    });
+    $(prefix + 'Reseed').addEventListener('click', function(){
+      pushSnap();
+      $(prefix + 'Seed').value = Math.floor(Math.random() * 999999) + 1;
+      apply(speedStr(prefix));
+    });
+  }
   function syncBgPicker(){                         // 纯色色板只在「自定义…」时显示，渐变行只在「自定义渐变…」时显示
     var v = $('compBg').value;
     $('compBgColor').style.display = v == 'custom' ? '' : 'none';
     var gr = document.getElementById('compGradRow');
     if (gr) gr.style.display = v == 'gradient' ? '' : 'none';
   }
+  function syncSpeedBox(){ $('compSpeedBox').style.display = $('compSpeedOn').checked ? '' : 'none'; }
   $('compBg').addEventListener('change', function(){
     pushSnap();
     comp.bg = this.value == 'transparent' ? null : (this.value == 'custom' ? compBgCustom : this.value == 'gradient' ? gradStr() : this.value);
@@ -4846,7 +5080,18 @@
       });
     });
   });
+  syncSpeedUI('compSpeed', SPEED_DEFAULT);
+  bindSpeedUI('compSpeed', function(str){
+    if ($('compSpeedOn').checked){ comp.speedBg = str; drawComp(); }
+  });
+  $('compSpeedOn').addEventListener('change', function(){
+    pushSnap();
+    comp.speedBg = this.checked ? speedStr('compSpeed') : null;
+    syncSpeedBox();
+    drawComp();
+  });
   syncBgPicker();
+  syncSpeedBox();
 
   // ---------- 漫画框：面板交互 ----------
   // 把画框模式里未闭合的顶点收尾成一个框（≥3 点；完不成的丢弃）
@@ -4871,6 +5116,8 @@
     $('frameSelBtns').style.display = has ? '' : 'none';
     $('frameFillRow').style.display = has ? '' : 'none';
     $('frameBgRow').style.display = has ? '' : 'none';
+    $('frameSpeedOnRow').style.display = has ? '' : 'none';
+    if (!has) frameSpeedRows(false);
     $('frameWVal').textContent = $('frameW').value;
     if (has){
       var f = comp.frames[comp.actFrame];
@@ -4891,6 +5138,9 @@
         $('frameBgGradRow').style.display = 'none';
         if (f.bg) $('frameBgColor').value = f.bg;
       }
+      $('frameSpeedOn').checked = !!f.speedBg;     // 速度线与底色各自独立回填、共存
+      frameSpeedRows(!!f.speedBg);
+      if (f.speedBg) syncSpeedUI('frameSpeed', f.speedBg);
     }
   }
   function renderFrameList(){
@@ -5143,10 +5393,14 @@
     renderFrameList();
     compMsg('图层已移出漫画框，恢复全图显示');
   });
-  function frameBgStr(){                            // 框内底色字符串：纯色 hex 或 grad:色1:色2:方向
+  function frameBgStr(){                            // 框内底色：纯色 hex 或 grad:色1:色2:方向（速度线独立存 f.speedBg）
     if ($('frameBgGrad').checked)
       return 'grad:' + $('frameBgColor').value + ':' + $('frameBgColor2').value + ':' + $('frameBgDir').value;
     return $('frameBgColor').value;
+  }
+  function frameSpeedRows(show){                    // 速度线开关行随选中框显隐，参数区随开关显隐
+    $('frameSpeedOnRow').style.display = (comp.mode !== 'frame' && comp.actFrame >= 0 && comp.frames[comp.actFrame]) ? '' : 'none';
+    $('frameSpeedBox').style.display = show ? '' : 'none';
   }
   function frameBgApply(){                          // 把控件当前值应用到选中框（自动启用）
     var f = comp.frames[comp.actFrame];
@@ -5167,6 +5421,18 @@
     if (comp.actFrame < 0 || !comp.frames[comp.actFrame]) return;
     pushSnap();
     frameBgApply();                                 // 勾/去渐变立即重涂（保持启用状态）
+  });
+  $('frameSpeedOn').addEventListener('change', function(){
+    frameSpeedRows(this.checked);
+    if (comp.actFrame < 0 || !comp.frames[comp.actFrame]) return;
+    pushSnap();
+    comp.frames[comp.actFrame].speedBg = this.checked ? speedStr('frameSpeed') : null;
+    drawComp();
+  });
+  syncSpeedUI('frameSpeed', SPEED_DEFAULT);
+  bindSpeedUI('frameSpeed', function(str){
+    if (comp.actFrame < 0 || !comp.frames[comp.actFrame]) return;
+    if ($('frameSpeedOn').checked){ comp.frames[comp.actFrame].speedBg = str; drawComp(); }
   });
   var fbSnap = null;                                // 底色取色拖动：首次实变记快照，松手入历史
   ['frameBgColor', 'frameBgColor2', 'frameBgDir'].forEach(function(id){
@@ -5302,7 +5568,7 @@
     try { localStorage.setItem(RECENT_KEY, JSON.stringify(list)); } catch (e) {}
     renderRecents();
   }
-  ['color','color2','shadowColor','textStrokeColor','bgColor','borderColor','compBgColor','compGrad1','compGrad2','frameLineColor','frameFillColor','frameBgColor','frameBgColor2'].forEach(function(id){
+  ['color','color2','shadowColor','textStrokeColor','bgColor','borderColor','compBgColor','compGrad1','compGrad2','compSpeedColor','frameLineColor','frameFillColor','frameBgColor','frameBgColor2','frameSpeedColor'].forEach(function(id){
     var inp = document.getElementById(id);
     if (!inp) return;
     var box = document.createElement('div');
