@@ -223,8 +223,8 @@
     background-size:22px 22px; background-position:0 0,11px 11px;
   }
   .comp-inner{
-    position:absolute; inset:0; overflow:hidden;
-    /* 视口模型：放大超出直接隐藏（不产生滚动条），画布位置由 JS 的 transform 控制 */
+    position:absolute; left:112px; right:0; top:0; bottom:0; overflow:hidden;
+    /* 视口模型：放大超出直接隐藏（不产生滚动条），画布位置由 JS 的 transform 控制；左侧留给页面缩略图条 */
   }
   .comp-inner canvas{
     position:absolute; left:0; top:0; transform-origin:0 0;
@@ -271,6 +271,37 @@
     background-size:14px 14px; background-position:0 0,7px 7px;
   }
   .txt-prev .tpt{font-size:11px; color:var(--ink-2); text-align:center; margin-top:4px}
+  /* ---- 多页：画布区左侧的页面缩略图条 ---- */
+  .page-strip{position:absolute; left:10px; top:56px; bottom:12px; width:92px; z-index:5;
+    display:flex; flex-direction:column; align-items:center; gap:8px; overflow-y:auto; padding:9px 6px;
+    background:var(--card); border:1px solid var(--line); border-radius:12px}
+  .page-strip .pg{width:74px; flex:none; position:relative; text-align:center; cursor:pointer;
+    padding:4px; border:2px solid transparent; border-radius:9px; background:var(--soft)}
+  .page-strip .pg.active{border-color:var(--mint-500)}
+  .page-strip .pg.off{opacity:.42}
+  .page-strip .pg canvas{display:block; width:64px; height:86px; border-radius:4px; border:1px solid var(--line);
+    background:
+      linear-gradient(45deg,var(--soft) 25%,transparent 25%,transparent 75%,var(--soft) 75%),
+      linear-gradient(45deg,var(--soft) 25%,transparent 25%,transparent 75%,var(--soft) 75%);
+    background-size:12px 12px; background-position:0 0,6px 6px}
+  .page-strip .pg .pgt{font-size:10px; color:var(--ink-2); margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .page-strip .pg button{position:absolute; top:2px; border:none; background:rgba(17,24,39,.68); color:#fff;
+    font-size:10px; line-height:1; padding:3px 4px; border-radius:5px; cursor:pointer}
+  .page-strip .pg button:hover{background:var(--mint-600)}
+  .page-strip .pg .pgeye{right:2px}
+  .page-strip .pg .pgdel{left:2px}
+  .page-strip .pgadd{width:74px; flex:none; height:120px; border:2px dashed var(--line); border-radius:9px;
+    background:transparent; color:var(--ink-2); font-size:12px; cursor:pointer; text-align:center; line-height:116px}
+  .page-strip .pgadd:hover{border-color:var(--mint-500); color:var(--mint-600)}
+  @media (max-width:900px){                       /* 竖屏：缩略图条横置在画布顶部 */
+    .page-strip{left:8px; right:8px; top:52px; bottom:auto; width:auto; flex-direction:row;
+      overflow-x:auto; overflow-y:hidden; padding:5px; gap:6px}
+    .page-strip .pg{width:52px; padding:2px}
+    .page-strip .pg canvas{width:44px; height:58px}
+    .page-strip .pg .pgt{font-size:9px}
+    .page-strip .pgadd{width:52px; height:88px; line-height:84px; font-size:10px}
+    .comp-inner{left:0}
+  }
   .comp-fab{display:none}   /* 仅竖屏显示（媒体查询内开启） */
   .comp-mask{display:none}  /* 竖屏抽屉打开时的点击遮罩 */
   .comp-toast{
@@ -696,6 +727,7 @@
       <button id="btnZoomFit" title="重置视角">适配</button>
       <button id="btnToolsHide" class="tools-toggle" type="button" title="隐藏工具栏 (快捷键 T)">×</button>
     </div>
+    <div class="page-strip" id="pageStrip"></div>
     <button id="btnToolsShow" class="tools-restore" type="button" title="显示工具栏 (快捷键 T)">⚙</button>
     <div class="comp-inner"><canvas id="cvC" width="1080" height="1520"></canvas></div>
   </section>
@@ -712,6 +744,11 @@
         <span style="color:var(--ink-2); flex:none">×</span>
         <input type="number" id="compH" value="1520" min="64" max="4096" style="flex:1 1 0; width:0; min-width:0; padding-left:6px; padding-right:6px">
         <button type="button" id="btnCompSize" style="flex:none; padding:7px 8px; font-size:12px">应用</button>
+      </div>
+      <div class="row">
+        <label>多页</label>
+        <button type="button" id="btnCompAddPage" class="ghost" style="flex:1">＋ 新增画布</button>
+        <span class="val" id="pageCountVal">1 页</span>
       </div>
       <div class="row">
         <label>底色</label>
@@ -819,6 +856,10 @@
         <button id="btnCompImg" style="flex:1">上传图片</button>
         <button id="btnCompText" class="ghost" style="flex:1">加入当前文字框</button>
       </div>
+      <div class="row">
+        <label>&nbsp;</label>
+        <label class="chk"><input type="checkbox" id="compUploadTop" checked> 画布上传置于顶层（覆盖框）</label>
+      </div>
       <input type="file" id="compFile" accept="image/*" multiple style="display:none">
       <div id="layerList"></div>
       <div class="hint" id="compMsg">先上传图片或把做好的文字框加进来；点选图层后拖动移动、拖白点缩放/旋转。</div>
@@ -901,8 +942,16 @@
           <option value="3">3x</option>
         </select>
       </div>
+      <div class="row">
+        <label>范围</label>
+        <select id="compExportMode" style="flex:1">
+          <option value="page">导出当前页</option>
+          <option value="all">逐页导出全部可见页</option>
+          <option value="stitch">拼接整竖页（需尺寸一致）</option>
+        </select>
+      </div>
       <div class="btns">
-        <button id="btnCompPng" style="flex:1">导出合成 PNG</button>
+        <button id="btnCompPng" style="flex:1">导出 PNG</button>
       </div>
     </div>
   </aside>
@@ -2848,6 +2897,166 @@
   var cvC = $('cvC');
   var compDrag = null;
 
+  // ==================== 多页模式 ====================
+  // 每个画布 = 一页：pages[i].st 与 snapAll 同构（L/W/H/bg/act/F/AF/FD…），img 引用共享。
+  // 当前页状态始终实时反映在 comp/layers；切页时换入换出。隐藏页仍可编辑，只是不参与导出。
+  function cloneLayerList(L){ return L.map(function(l){ return Object.assign({}, l); }); }
+  function cloneFrames(F){ return F.map(function(f){ return { id: f.id, w: f.w, color: f.color,
+    fill: f.fill, fillColor: f.fillColor, bg: f.bg,
+    pts: f.pts.map(function(p){ return { x: p.x, y: p.y }; }) }; }); }
+  function cloneDraw(FD){ return FD ? { pts: FD.pts.map(function(p){ return { x: p.x, y: p.y }; }) } : null; }
+  function curState(){
+    return { L: cloneLayerList(layers), W: comp.W, H: comp.H, bg: comp.bg, act: comp.act,
+      F: cloneFrames(comp.frames), AF: comp.actFrame, FD: cloneDraw(comp.frameDraw),
+      FS: comp.frameSeq || 0, SO: !!comp.splitOn,
+      SP: comp.split ? JSON.parse(JSON.stringify(comp.split)) : null };
+  }
+  function cloneState(st){
+    return { L: cloneLayerList(st.L), W: st.W, H: st.H, bg: st.bg, act: st.act,
+      F: cloneFrames(st.F), AF: st.AF, FD: cloneDraw(st.FD),
+      FS: st.FS || 0, SO: !!st.SO, SP: st.SP ? JSON.parse(JSON.stringify(st.SP)) : null };
+  }
+  var pages = [{ name: '第 1 页', hidden: false, st: curState() }];
+  var curPage = 0;
+  function saveCurPage(){ pages[curPage].st = curState(); }
+  // 把某页状态灌回当前 comp/layers 并同步 UI（历史恢复与切页共用）
+  function applyState(st){
+    layers = cloneLayerList(st.L);
+    comp.W = st.W; comp.H = st.H; comp.bg = st.bg; comp.act = st.act;
+    comp.frames = cloneFrames(st.F);
+    comp.actFrame = st.AF === -2 ? -2 : (st.AF >= 0 && st.AF < comp.frames.length ? st.AF : -1);  // -2 = 上传目标「整个画布」
+    comp.frameDraw = cloneDraw(st.FD);
+    if (comp.frameDraw){ comp.frameDraw.hover = null; comp.frameDraw.guide = null; }
+    comp.frameSeq = st.FS || 0;
+    comp.splitOn = !!st.SO; comp.split = st.SP ? JSON.parse(JSON.stringify(st.SP)) : null;
+    if (comp.act >= layers.length) comp.act = layers.length - 1;
+    renderFrameList();
+    syncFrameBtns();
+    if (typeof syncSplitBtns === 'function') syncSplitBtns();
+    $('compW').value = comp.W; $('compH').value = comp.H;
+    var sel = $('compBg');
+    var vals = Array.prototype.map.call(sel.options, function(o){ return o.value; });
+    if (comp.bg === null) sel.value = 'transparent';
+    else if (comp.bg && comp.bg.slice(0, 5) == 'grad:'){
+      sel.value = 'gradient';
+      var gps = comp.bg.split(':');
+      $('compGrad1').value = gps[1]; $('compGrad2').value = gps[2];
+      $('compGradDir').value = gps[3] || 'v';
+    }
+    else if (vals.indexOf(comp.bg) >= 0) sel.value = comp.bg;
+    else { sel.value = 'custom'; compBgCustom = comp.bg; }
+    if (typeof syncBgPicker === 'function') syncBgPicker();
+    $('compBgColor').value = (comp.bg && comp.bg.slice(0, 5) == 'grad:') ? '#ffffff' : (comp.bg === null ? '#ffffff' : (comp.bg || '#ffffff'));
+    cvC.width = comp.W; cvC.height = comp.H;
+    fitView();
+    syncCompSel();
+  }
+  function loadPage(i){
+    if (i < 0 || i >= pages.length || i === curPage) return;
+    saveCurPage();
+    curPage = i;
+    comp.crop = null; $('compCropGroup').style.display = 'none';   // 裁剪会话不跨页
+    applyState(pages[i].st);
+    renderPageStrip();
+    drawComp();
+    compMsg('已切换到第 ' + (i + 1) + ' 页（' + pages.length + ' 页）');
+  }
+  function newPage(){
+    pushSnap();
+    saveCurPage();
+    pages.push({ name: '第 ' + (pages.length + 1) + ' 页', hidden: false,
+      st: { L: [], W: pages[curPage].st.W, H: pages[curPage].st.H, bg: pages[curPage].st.bg,
+            act: -1, F: [], AF: -1, FD: null, FS: 0, SO: false, SP: null } });
+    loadPage(pages.length - 1);
+    compMsg('已新增画布：第 ' + pages.length + ' 页');
+  }
+  function delPage(i){
+    if (pages.length <= 1){ compMsg('至少保留一页画布'); return; }
+    pushSnap();
+    if (i === curPage){ comp.crop = null; $('compCropGroup').style.display = 'none'; }
+    pages.splice(i, 1);
+    if (i < curPage) curPage--;
+    if (curPage >= pages.length) curPage = pages.length - 1;
+    applyState(pages[curPage].st);
+    renderPageStrip();
+    drawComp();
+    compMsg('已删除第 ' + (i + 1) + ' 页，当前 ' + pages.length + ' 页');
+  }
+  function togglePageHidden(i){
+    pushSnap();
+    saveCurPage();
+    pages[i].hidden = !pages[i].hidden;
+    renderPageStrip();
+    compMsg('第 ' + (i + 1) + ' 页已' + (pages[i].hidden ? '隐藏（不参与导出）' : '显示'));
+  }
+  // 临时把某页状态灌入全局供渲染函数使用（同步执行，finally 复原；缩略图与导出共用）
+  function withState(st, fn){
+    var old = { W: comp.W, H: comp.H, bg: comp.bg, act: comp.act, crop: comp.crop,
+      frames: comp.frames, actFrame: comp.actFrame, frameDraw: comp.frameDraw,
+      frameSeq: comp.frameSeq, splitOn: comp.splitOn, split: comp.split, L: layers };
+    try {
+      comp.W = st.W; comp.H = st.H; comp.bg = st.bg; comp.act = st.act;
+      comp.frames = cloneFrames(st.F); comp.actFrame = st.AF; comp.frameDraw = cloneDraw(st.FD);
+      comp.frameSeq = st.FS || 0; comp.splitOn = !!st.SO;
+      comp.split = st.SP ? JSON.parse(JSON.stringify(st.SP)) : null;
+      comp.crop = null; layers = cloneLayerList(st.L);
+      return fn();
+    } finally {
+      comp.W = old.W; comp.H = old.H; comp.bg = old.bg; comp.act = old.act; comp.crop = old.crop;
+      comp.frames = old.frames; comp.actFrame = old.actFrame; comp.frameDraw = old.frameDraw;
+      comp.frameSeq = old.frameSeq; comp.splitOn = old.splitOn; comp.split = old.split; layers = old.L;
+    }
+  }
+  // 合成内容的纯绘制（无手柄/遮罩）：缩略图、逐页导出、拼接导出共用
+  function paintComposition(ctx){
+    fillBg(ctx);
+    comp.frames.forEach(function(f){ drawFrameFill(ctx, f); });
+    layers.forEach(function(l){ if (l.visible && !l.aboveFrames) drawLayer(ctx, l); });
+    drawFrameBorders(ctx);
+    layers.forEach(function(l){ if (l.visible && l.aboveFrames) drawLayer(ctx, l); });   // 置顶层：画在框线之后，可覆盖框
+  }
+  function drawPageThumb(i, st){
+    var cv = $('pageStrip').querySelector('[data-pg="' + i + '"] canvas');
+    if (!cv) return;
+    var x = cv.getContext('2d');
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    x.clearRect(0, 0, cv.width, cv.height);
+    var k = Math.min(cv.width / st.W, cv.height / st.H);
+    x.translate((cv.width - st.W * k) / 2, (cv.height - st.H * k) / 2);
+    x.scale(k, k);
+    withState(st, function(){ paintComposition(x); });
+  }
+  function renderPageStrip(){
+    var host = $('pageStrip');
+    host.innerHTML = '';
+    pages.forEach(function(p, i){
+      var card = document.createElement('div');
+      card.className = 'pg' + (i === curPage ? ' active' : '') + (p.hidden ? ' off' : '');
+      card.setAttribute('data-pg', i);
+      var cv = document.createElement('canvas'); cv.width = 120; cv.height = 160;
+      var lab = document.createElement('div'); lab.className = 'pgt';
+      lab.textContent = '第' + (i + 1) + '页 · ' + p.st.W + '×' + p.st.H;
+      var eye = document.createElement('button'); eye.className = 'pgeye';
+      eye.textContent = p.hidden ? '🚫' : '👁';
+      eye.title = p.hidden ? '显示该页' : '隐藏该页（不参与导出）';
+      eye.addEventListener('click', function(e){ e.stopPropagation(); togglePageHidden(i); });
+      card.addEventListener('click', function(){ loadPage(i); });
+      card.appendChild(cv); card.appendChild(lab); card.appendChild(eye);
+      if (pages.length > 1){
+        var del = document.createElement('button'); del.className = 'pgdel'; del.textContent = '×';
+        del.title = '删除该页';
+        del.addEventListener('click', function(e){ e.stopPropagation(); delPage(i); });
+        card.appendChild(del);
+      }
+      host.appendChild(card);
+      drawPageThumb(i, i === curPage ? curState() : p.st);
+    });
+    var add = document.createElement('button'); add.className = 'pgadd'; add.textContent = '＋ 新增画布';
+    add.addEventListener('click', newPage);
+    host.appendChild(add);
+    $('pageCountVal').textContent = pages.length + ' 页';
+  }
+
   // 提示同时写面板提示条 + 悬浮 toast（竖屏面板收起时也能看到关键信息）
   var compToastTimer = null;
   function compMsg(t){
@@ -2879,6 +3088,7 @@
         drawTextPrev();
         renderFrameList();
         syncFrameBtns();
+        renderPageStrip();
         drawComp();
       } else {
         closeCompPanel();                          // 离开合成页收起竖屏抽屉
@@ -2906,13 +3116,11 @@
   // 快照存 layers 浅拷贝（img 引用共享：裁剪只改引用不写原图，安全）+ 画布设置
   var hist = { undo: [], redo: [] };
   function snapAll(){
-    return { L: layers.map(function(l){ return Object.assign({}, l); }),
-             W: comp.W, H: comp.H, bg: comp.bg, act: comp.act,
-             F: comp.frames.map(function(f){ return { id: f.id, w: f.w, color: f.color,
-                 fill: f.fill, fillColor: f.fillColor, bg: f.bg,
-                 pts: f.pts.map(function(p){ return { x: p.x, y: p.y }; }) }; }),
-             AF: comp.actFrame,
-             FD: comp.frameDraw ? { pts: comp.frameDraw.pts.map(function(p){ return { x: p.x, y: p.y }; }) } : null };
+    var st = curState();                           // 当前页实时状态（含分格/画框状态）
+    st.P = pages.map(function(p){ return { name: p.name, hidden: p.hidden, st: cloneState(p.st) }; });
+    st.P[curPage].st = cloneState(st);              // 当前页用实时快照（切页/导出前可能还没触发过 drawComp）
+    st.CP = curPage;                               // 所有页 + 当前页一并入历史：新增/删除/显隐/切页可整体回退
+    return st;
   }
   function pushSnap(sn){
     hist.undo.push(sn || snapAll());
@@ -2921,30 +3129,12 @@
     updateHistBtns();
   }
   function restoreAll(sn){
-    layers = sn.L.map(function(l){ return Object.assign({}, l); });
-    comp.W = sn.W; comp.H = sn.H; comp.bg = sn.bg; comp.act = sn.act;
-    comp.frames = sn.F.map(function(f){ return { id: f.id, w: f.w, color: f.color,
-        fill: f.fill, fillColor: f.fillColor, bg: f.bg,
-        pts: f.pts.map(function(p){ return { x: p.x, y: p.y }; }) }; });
-    comp.actFrame = sn.AF >= 0 && sn.AF < comp.frames.length ? sn.AF : -1;
-    comp.frameDraw = sn.FD ? { pts: sn.FD.pts.map(function(p){ return { x: p.x, y: p.y }; }),
-                               hover: null, guide: null } : null;   // 画框中的顶点也随历史回退
-    renderFrameList();
-    syncFrameBtns();
-    $('compW').value = comp.W; $('compH').value = comp.H;
-    var sel = $('compBg');
-    var vals = Array.prototype.map.call(sel.options, function(o){ return o.value; });
-    if (comp.bg === null) sel.value = 'transparent';
-    else if (comp.bg && comp.bg.slice(0, 5) == 'grad:'){
-      sel.value = 'gradient';
-      var gps = comp.bg.split(':');
-      $('compGrad1').value = gps[1]; $('compGrad2').value = gps[2];
-      $('compGradDir').value = gps[3] || 'v';
+    if (sn.P){                                     // 多页：整组页面与当前页一并恢复
+      pages = sn.P.map(function(p){ return { name: p.name, hidden: !!p.hidden, st: cloneState(p.st) }; });
+      curPage = Math.min(Math.max(sn.CP || 0, 0), pages.length - 1);
     }
-    else if (vals.indexOf(comp.bg) >= 0) sel.value = comp.bg;
-    else { sel.value = 'custom'; compBgCustom = comp.bg; }
-    if (typeof syncBgPicker === 'function') syncBgPicker();
-    $('compBgColor').value = (comp.bg && comp.bg.slice(0, 5) == 'grad:') ? '#ffffff' : (comp.bg === null ? '#ffffff' : (comp.bg || '#ffffff'));
+    applyState(sn);
+    renderPageStrip();
     // 撤销后仍停留在裁剪界面：会话保留，旧选区随图层回退已失效 → 重置后可继续画
     if (comp.crop && layers[comp.crop.li]){
       var l0 = layers[comp.crop.li];
@@ -2958,9 +3148,7 @@
       comp.crop = null;
       $('compCropGroup').style.display = 'none';
     }
-    if (comp.act >= layers.length) comp.act = layers.length - 1;
-    fitView();            // 画布尺寸可能被恢复，重新适配视口
-    syncCompSel();
+    drawComp();
   }
   function updateHistBtns(){
     $('btnUndo').disabled = !hist.undo.length;
@@ -3470,15 +3658,18 @@
     ctx.clearRect(0, 0, comp.W, comp.H);
     fillBg(ctx);
     comp.frames.forEach(function(f){ drawFrameFill(ctx, f); });   // 框内缺口填充（垫在图层下）
-    layers.forEach(function(l){ if (l.visible) drawLayer(ctx, l); });
+    layers.forEach(function(l){ if (l.visible && !l.aboveFrames) drawLayer(ctx, l); });
+    drawFramesOverlay(ctx);
+    drawSplitOverlay(ctx);
+    layers.forEach(function(l){ if (l.visible && l.aboveFrames) drawLayer(ctx, l); });   // 置顶层：盖住框线（与导出一致）
     if (comp.crop && layers[comp.crop.li]){
       if (comp.crop.kind === 'rect') drawCropOverlay(ctx, layers[comp.crop.li]);
       else drawLassoOverlay(ctx, layers[comp.crop.li]);
     } else if (comp.act >= 0 && layers[comp.act] && selBoxOn){
       drawLayerHandles(ctx, layers[comp.act], compHandlesOn);   // 白点可经「选中图层」面板开关（虚线框常显）
     }
-    drawFramesOverlay(ctx);
-    drawSplitOverlay(ctx);
+    saveCurPage();                                 // 当前页状态实时同步：切页/逐页导出不会拿到旧快照
+    drawPageThumb(curPage, pages[curPage].st);     // 缩略图随编辑实时更新（只重绘卡片，不重建列表）
   }
   // 分格模式预览：每格按内线宽描边（相邻共享边两半宽叠合 = 内线宽），外框按外线宽；拖动中画橡皮筋与贯穿分割线
   function drawSplitOverlay(ctx){
@@ -3677,28 +3868,38 @@
 
   // ---------- 新增图层 ----------
   // 选中了漫画框（actFrame）时：新图层自动绑定该框，位置放在框质心、按框内包盒适配缩放
-  function addLayer(img, name, w0, h0){
+  // fitToCanvas=true：上传图片等比适配画布（小图放大、大图缩小）并居中；
+  // forceCanvas=true（选中「整个画布」目标）：即使有框也按整张画布适配，不绑定框；
+  // aboveFrames=true（画布上传置顶开关）：图层画在框线之后，可覆盖框
+  function addLayer(img, name, w0, h0, fitToCanvas, forceCanvas, aboveFrames){
     pushSnap();
     var scale = Math.min(comp.W * 0.9 / w0, comp.H * 0.9 / h0, 1);
     var lx = comp.W / 2 + (layers.length % 5) * 24 - 48;
     var ly = comp.H / 2 + (layers.length % 5) * 24 - 48;
     var frameId = null;
-    if (comp.actFrame >= 0 && comp.frames[comp.actFrame]){
+    var fit = false;
+    if (!forceCanvas && comp.actFrame >= 0 && comp.frames[comp.actFrame]){
       var f = comp.frames[comp.actFrame], bb = frameBBox(f), c = frameCentroid(f);
       frameId = f.id;
       scale = Math.min((bb.w * 0.96) / w0, (bb.h * 0.96) / h0, scale);
       lx = c.x; ly = c.y;
+    } else if (fitToCanvas && (forceCanvas || comp.frames.length === 0)){
+      scale = Math.min(comp.W / w0, comp.H / h0);   // contain：保持比例，长边贴画布边；允许放大
+      lx = comp.W / 2; ly = comp.H / 2;             // 居中（无层叠偏移）
+      fit = true;
     }
     layers.push({
       img: img, sx: 0, sy: 0, sw: w0, sh: h0,
       scale: scale, x: lx, y: ly,
-      rot: 0, opacity: 100, flip: false, visible: true, name: name, frameId: frameId
+      rot: 0, opacity: 100, flip: false, visible: true, name: name, frameId: frameId,
+      aboveFrames: !!aboveFrames
     });
     comp.act = layers.length - 1;
     comp.crop = null;
     $('compCropGroup').style.display = 'none';
     syncCompSel();
     if (frameId !== null) compMsg('图片已进入框 ' + (comp.actFrame + 1) + '：出框部分被裁掉，可在框内拖动/缩放/继续裁剪');
+    return fit;
   }
   $('btnCompImg').addEventListener('click', function(){
     // App 内走自建选图通道（WebView 原生 file chooser 在真机回传不可靠）；浏览器走原生 input
@@ -3714,8 +3915,11 @@
         }
         var img = new Image();
         img.onload = function(){
-          addLayer(img, '图片' + (idx > 0 ? idx + 1 : ''), img.naturalWidth, img.naturalHeight);
+          var full = (comp.actFrame === -2);         // 选中「整个画布」目标：忽略框、按整页适配
+          var top = full && $('compUploadTop').checked;
+          var fitted = addLayer(img, '图片' + (idx > 0 ? idx + 1 : ''), img.naturalWidth, img.naturalHeight, true, full, top);
           compMsg('已添加图层：' + img.naturalWidth + '×' + img.naturalHeight + ' px' +
+                  (fitted ? '（已按整张画布适配' + (full ? '，已忽略选中框' : '') + '）' : '') +
                   (img.naturalWidth * img.naturalHeight > 16e6 ? '（大图已自动缩放显示）' : ''));
           if (--pending === 0) syncCompSel();
         };
@@ -3739,8 +3943,11 @@
       var img = new Image();
       img.onload = function(){
         URL.revokeObjectURL(url);
-        addLayer(img, (f.name || '图片').replace(/\.[^.]+$/, '').slice(0, 12), img.naturalWidth, img.naturalHeight);
+        var full = (comp.actFrame === -2);           // 选中「整个画布」目标：忽略框、按整页适配
+        var top = full && $('compUploadTop').checked;
+        var fitted = addLayer(img, (f.name || '图片').replace(/\.[^.]+$/, '').slice(0, 12), img.naturalWidth, img.naturalHeight, true, full, top);
         compMsg('已添加图层：' + img.naturalWidth + '×' + img.naturalHeight + ' px' +
+                (fitted ? '（已按整张画布适配' + (full ? '，已忽略选中框' : '') + '）' : '') +
                 (img.naturalWidth * img.naturalHeight > 16e6 ? '（大图已自动缩放显示）' : ''));
         if (--pending === 0) e.target.value = '';
       };
@@ -4605,8 +4812,10 @@
     cvC.width = comp.W; cvC.height = comp.H;
     fitView();
     drawComp();
+    renderPageStrip();                              // 缩略图尺寸标签同步（拼接要求各页尺寸一致）
     compMsg('画布 ' + comp.W + ' × ' + comp.H + ' px');
   });
+  $('btnCompAddPage').addEventListener('click', newPage);
   var compBgCustom = '#ffffff';                    // 记住自定义取色器的当前值
   function gradStr(){                              // 渐变底色字符串（grad:色1:色2:方向）
       return 'grad:' + $('compGrad1').value + ':' + $('compGrad2').value + ':' + $('compGradDir').value;
@@ -4687,6 +4896,19 @@
   function renderFrameList(){
     var box = $('frameList');
     box.innerHTML = '';
+    // 上传目标第一行：「整个画布」。画完框后也能选它——上传图片不绑框、自动适配整页
+    var cvRow = document.createElement('div');
+    cvRow.className = 'layer-row' + (comp.actFrame === -2 ? ' sel' : '');
+    var cvName = document.createElement('span');
+    cvName.className = 'lname';
+    cvName.textContent = '整个画布（上传目标 · 自动适配整页）';
+    cvRow.appendChild(cvName);
+    cvRow.addEventListener('click', function(){
+      comp.actFrame = -2;
+      renderFrameList(); syncFrameBtns(); drawComp();
+      compMsg('上传目标：整个画布（图片将自动适配整页，不绑定框）');
+    });
+    box.appendChild(cvRow);
     comp.frames.forEach(function(f, i){
       var row = document.createElement('div');
       row.className = 'layer-row' + (i === comp.actFrame ? ' sel' : '');
@@ -4982,30 +5204,66 @@
     if (fcSnap){ pushSnap(fcSnap); fcSnap = null; }
   });
 
-  // ---------- 导出 ----------
-  $('btnCompPng').addEventListener('click', function(){
-    var scale = parseFloat($('compExportScale').value);
+  // ---------- 导出（多页：当前页 / 逐页 / 等尺寸拼接竖页） ----------
+  function exportCanvasForPage(st, scale){
     var c = document.createElement('canvas');
-    c.width = Math.round(comp.W * scale); c.height = Math.round(comp.H * scale);
-    var ctx = c.getContext('2d');
-    ctx.scale(scale, scale);
-    fillBg(ctx);
-    comp.frames.forEach(function(f){ drawFrameFill(ctx, f); });   // 框内缺口填充
-    layers.forEach(function(l){ if (l.visible) drawLayer(ctx, l); });
-    drawFrameBorders(ctx);                          // 漫画框导出框线（0 线宽框不画线）
+    c.width = Math.round(st.W * scale); c.height = Math.round(st.H * scale);
+    var x = c.getContext('2d');
+    x.scale(scale, scale);
+    withState(st, function(){ paintComposition(x); });
+    return c;
+  }
+  function saveCompPng(c, name, delay){
     if (window.AndroidBridge && window.AndroidBridge.savePng){
-      window.AndroidBridge.savePng(c.toDataURL('image/png').split(',')[1], 'compose-' + Date.now() + '.png');
-      compMsg('已保存到系统相册 Pictures/TextBox');
+      window.AndroidBridge.savePng(c.toDataURL('image/png').split(',')[1], name);
       return;
     }
-    c.toBlob(function(blob){
-      var a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'compose-' + Date.now() + '.png';
-      a.click();
-      setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
-      compMsg('已导出合成 PNG（' + scale + 'x）');
-    }, 'image/png');
+    var go = function(){
+      c.toBlob(function(blob){
+        if (!blob) return;
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = name;
+        a.click();
+        setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+      }, 'image/png');
+    };
+    if (delay) setTimeout(go, delay); else go();     // 多页下载错开，避免浏览器拦截连续下载
+  }
+  $('btnCompPng').addEventListener('click', function(){
+    var scale = parseFloat($('compExportScale').value) || 1;
+    var mode = $('compExportMode').value;
+    var vis = pages.filter(function(p){ return !p.hidden; });
+    if (!vis.length){ compMsg('没有可导出的页面（全部已隐藏）'); return; }
+    var ts = Date.now();
+    if (mode === 'page'){
+      saveCurPage();
+      var n = curPage + 1;
+      saveCompPng(exportCanvasForPage(curState(), scale), 'compose-p' + n + '-' + ts + '.png');
+      compMsg('已导出第 ' + n + ' 页（' + scale + 'x）' + (window.AndroidBridge ? '，保存到系统相册' : ''));
+    } else if (mode === 'all'){
+      vis.forEach(function(p, i){
+        saveCompPng(exportCanvasForPage(p.st, scale), 'compose-p' + (pages.indexOf(p) + 1) + '-' + ts + '.png', i * 400);
+      });
+      compMsg('已逐页导出 ' + vis.length + ' 页（' + scale + 'x，隐藏页跳过）' + (window.AndroidBridge ? '，保存到系统相册' : ''));
+    } else {                                       // stitch：所有可见页尺寸必须一致
+      var base = vis[0].st;
+      var same = vis.every(function(p){ return p.st.W === base.W && p.st.H === base.H; });
+      if (!same){ compMsg('拼接导出需要所有可见画布尺寸一致，请先统一尺寸（当前 ' +
+        vis.map(function(p){ return p.st.W + '×' + p.st.H; }).join('、') + '）'); return; }
+      var c = document.createElement('canvas');
+      c.width = Math.round(base.W * scale); c.height = Math.round(base.H * scale * vis.length);
+      var x = c.getContext('2d');
+      x.scale(scale, scale);
+      vis.forEach(function(p, i){
+        x.save();
+        x.translate(0, i * base.H);
+        withState(p.st, function(){ paintComposition(x); });
+        x.restore();
+      });
+      saveCompPng(c, 'compose-stitch-' + ts + '.png');
+      compMsg('已导出拼接竖页（' + vis.length + ' 页，' + scale + 'x）' + (window.AndroidBridge ? '，保存到系统相册' : ''));
+    }
   });
 
   // ---------- 最近使用颜色：全局最近 8 色，各取色器下方一键复用（本地持久化） ----------
