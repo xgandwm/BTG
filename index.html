@@ -249,6 +249,7 @@
   .comp-tools .tools-toggle{border:none; background:transparent; padding:2px 5px; font-size:14px; color:var(--ink-2)}
   .recent-swatches{display:none; gap:5px; flex-wrap:wrap; align-items:center; margin:4px 0 2px 8px}
   .recent-swatches.has{display:flex}
+  .recent-swatches .recent-label{font-size:11px; line-height:1; color:var(--ink-2); flex:none; white-space:nowrap}
   .recent-swatches .swatch{width:18px; height:18px; flex:none; box-sizing:border-box; border-radius:5px; border:1px solid var(--line); cursor:pointer; padding:0}
   .recent-swatches .swatch:hover{transform:scale(1.15)}
   .tools-restore{                                  /* 工具栏隐藏后的悬浮球（左上角） */
@@ -312,6 +313,32 @@
     box-shadow:0 8px 22px -10px rgba(17,24,39,.6);
   }
   .comp-toast.show{display:block}
+  .ws-modal{
+    display:none; position:fixed; inset:0; z-index:60; align-items:center; justify-content:center;
+    background:rgba(15,23,42,.55); padding:18px;
+  }
+  .ws-card{
+    width:min(420px,94vw); max-height:82vh; overflow-y:auto; background:var(--card);
+    border:1px solid var(--line); border-radius:16px; padding:18px;
+    box-shadow:0 18px 50px -18px rgba(15,23,42,.65);
+  }
+  .ws-title{font-size:17px; font-weight:800; margin-bottom:6px}
+  .ws-list{display:flex; flex-direction:column; gap:8px; margin:12px 0}
+  .ws-row{
+    width:100%; text-align:left; border:1px solid var(--line); background:var(--soft);
+    color:var(--ink); border-radius:10px; padding:10px 12px; font-size:14px; cursor:pointer;
+    display:flex; align-items:center; gap:12px;
+  }
+  .ws-thumb{
+    width:54px; height:72px; flex:none; border:1px solid var(--line); border-radius:6px;
+    background:#fff; object-fit:contain;
+  }
+  .ws-meta{display:flex; flex-direction:column; gap:3px; min-width:0}
+  .ws-name{font-weight:800; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .ws-sub{font-size:12px; color:var(--ink-2)}
+  .ws-row.active{border-color:var(--mint-500); box-shadow:0 0 0 2px rgba(16,185,129,.18)}
+  .ws-actions{display:flex; gap:8px}
+  .ws-actions button{flex:1}
   .comp-panel{
     width:330px; flex:none; overflow-y:auto; max-height:calc(100vh - 45px);
     background:var(--bg); border-left:1px solid var(--line); padding:14px;
@@ -493,15 +520,22 @@
         <label class="chk"><input type="checkbox" id="colorGrad"> 渐变</label>
         <label class="chk"><input type="checkbox" id="shadow"> 阴影</label>
       </div>
-      <div class="row" id="colorGradRow" style="display:none">
-        <label>渐变</label>
-        <input type="color" id="color2" value="#e11d48">
-        <select id="colorDir" style="flex:1">
-          <option value="v" selected>上↓下</option>
-          <option value="h">左→右</option>
-          <option value="d1">对角⇘</option>
-          <option value="d2">对角⇖</option>
-        </select>
+      <div id="colorGradRow" style="display:none">
+        <div class="row">
+          <label>渐变</label>
+          <input type="color" id="color2" value="#e11d48">
+          <select id="colorDir" style="flex:1">
+            <option value="v" selected>上↓下</option>
+            <option value="h">左→右</option>
+            <option value="d1">对角⇘</option>
+            <option value="d2">对角⇖</option>
+          </select>
+        </div>
+        <div class="row">
+          <label>渐变程度</label>
+          <input type="range" id="colorGradAmt" min="0" max="100" step="1" value="100" style="flex:1" title="0% 只有起始色，100% 完整使用两个渐变颜色">
+          <span class="val" id="colorGradAmtVal">100%</span>
+        </div>
       </div>
       <div class="row">
         <label>阴影模糊</label>
@@ -517,6 +551,29 @@
         <input type="range" id="textStrokeW" min="0" max="20" step="1" value="0" style="flex:1">
         <span class="val" id="textStrokeWVal">0</span>
         <input type="color" id="textStrokeColor" value="#ffffff">
+      </div>
+      <div class="row" id="strokeGradRow">
+        <label>&nbsp;</label>
+        <label class="chk" style="flex:1" title="描边使用独立的渐变色，不需要文字本身开启渐变"><input type="checkbox" id="strokeGrad"> 描边渐变</label>
+      </div>
+      <div id="strokeGradBox" style="display:none">
+        <div class="row">
+          <label>描边渐变</label>
+          <input type="color" id="strokeColor1" value="#ffffff">
+          <span style="flex:none">→</span>
+          <input type="color" id="strokeColor2" value="#e11d48">
+          <select id="strokeDir" style="flex:1">
+            <option value="v" selected>上↓下</option>
+            <option value="h">左→右</option>
+            <option value="d1">对角⇘</option>
+            <option value="d2">对角⇖</option>
+          </select>
+        </div>
+        <div class="row">
+          <label>渐变程度</label>
+          <input type="range" id="strokeGradAmt" min="0" max="100" step="1" value="100" style="flex:1" title="0% 只有起始色，100% 完整使用两个描边渐变颜色">
+          <span class="val" id="strokeGradAmtVal">100%</span>
+        </div>
       </div>
     </div>
 
@@ -589,7 +646,7 @@
           <label>框</label>
           <select id="frameSel" style="flex:1"></select>
           <button type="button" id="btnFrameAdd" class="ghost" style="flex:none; padding:6px 10px">＋</button>
-          <button type="button" id="btnFrameDel" class="ghost" style="flex:none; padding:6px 10px">－</button>
+          <button type="button" id="btnMultiFrameDel" class="ghost" style="flex:none; padding:6px 10px">－</button>
         </div>
         <div class="row">
           <label>位置</label>
@@ -735,10 +792,26 @@
   <button id="btnCompFab" class="comp-fab" type="button">⚙ 面板</button>
   <div id="compToast" class="comp-toast"></div>
   <div id="compMask" class="comp-mask"></div>
+  <div id="wsModal" class="ws-modal">
+    <div class="ws-card">
+      <div class="ws-title">选择工作间</div>
+      <div class="hint" style="margin:0">每个工作间保存自己的多页画布与图层；新建工作间会得到一张全新画布。</div>
+      <div id="wsList" class="ws-list"></div>
+      <div class="ws-actions">
+        <button type="button" id="btnWsNew">＋ 新建工作间</button>
+        <button type="button" id="btnWsClose" class="ghost">进入当前工作间</button>
+      </div>
+    </div>
+  </div>
   <aside class="comp-panel" id="compPanel">
     <div class="txt-prev"><canvas id="cvTxtPrev" width="240" height="320"></canvas><div class="tpt">当前文字框</div></div>
     <div class="group">
       <div class="gt">画布</div>
+      <div class="row">
+        <label>工作间</label>
+        <span class="val" id="wsName" style="flex:1; min-width:0">工作间 1</span>
+        <button type="button" id="btnWsSwitch" class="ghost" style="flex:none; padding:6px 9px; font-size:12px">切换/新建</button>
+      </div>
       <div class="row" style="gap:6px">
         <label style="width:44px">尺寸</label>
         <input type="number" id="compW" value="1080" min="64" max="4096" style="flex:1 1 0; width:0; min-width:0; padding-left:6px; padding-right:6px">
@@ -782,9 +855,13 @@
         </select>
       </div>
       <div class="row">
-        <label class="chk" style="flex:1"><input type="checkbox" id="compSpeedOn"> 速度线（叠加在底色上）</label>
+        <label class="chk" style="flex:1"><input type="checkbox" id="compSpeedOn"> 速度线</label>
       </div>
       <div id="compSpeedBox" style="display:none">
+        <div class="row">
+          <label>叠加位置</label>
+          <select id="compSpeedLayer" style="flex:1" title="底色上=画在图片下面；顶层=画在所有图层之上，不会被上传图片遮挡"><option value="bg" selected>底色上（图片下方）</option><option value="top">顶层（覆盖图片）</option></select>
+        </div>
         <div class="row">
           <label>方向</label>
           <select id="compSpeedMode" style="flex:1"><option value="radial" selected>放射四周</option><option value="linear">统一方向</option></select>
@@ -897,9 +974,13 @@
         </select>
       </div>
       <div class="row" id="frameSpeedOnRow" style="display:none">
-        <label class="chk" style="flex:1"><input type="checkbox" id="frameSpeedOn"> 框内速度线（叠加在底色上）</label>
+        <label class="chk" style="flex:1"><input type="checkbox" id="frameSpeedOn"> 框内速度线</label>
       </div>
       <div id="frameSpeedBox" style="display:none">
+        <div class="row">
+          <label>叠加位置</label>
+          <select id="frameSpeedLayer" style="flex:1" title="底色上=画在这个框的图片下面；顶层=画在框内所有图层之上"><option value="bg" selected>底色上（图片下方）</option><option value="top">顶层（覆盖图片）</option></select>
+        </div>
         <div class="row">
           <label>方向</label>
           <select id="frameSpeedMode" style="flex:1"><option value="radial" selected>放射四周</option><option value="linear">统一方向</option></select>
@@ -953,7 +1034,19 @@
       </div>
       <div class="row">
         <label>&nbsp;</label>
-        <label class="chk"><input type="checkbox" id="compUploadTop" checked> 画布上传置于顶层（覆盖框）</label>
+        <label class="chk" style="flex:1"><input type="checkbox" id="compUploadTop" checked> 画布上传置于顶层（覆盖框）</label>
+      </div>
+      <div class="row">
+        <label>&nbsp;</label>
+        <label class="chk" style="flex:1" title="开启后：拖动绑定在框里的图层时，对应的框一起平移；关闭则只移动图层"><input type="checkbox" id="compImageMoveFrame"> 移动框内图时框也跟着动</label>
+      </div>
+      <div class="row">
+        <label>&nbsp;</label>
+        <label class="chk" style="flex:1" title="新增文字框图层是否允许通过「置于顶层」覆盖框线"><input type="checkbox" id="compTextAllowTop"> 文字框允许置于顶层（覆盖框线）</label>
+      </div>
+      <div class="row">
+        <label>&nbsp;</label>
+        <button type="button" id="btnLayerTop" class="ghost" style="flex:1" title="把当前选中图层移到最上方，并画在所有框线之上">选中图层置于顶层（覆盖所有框线）</button>
       </div>
       <input type="file" id="compFile" accept="image/*" multiple style="display:none">
       <div id="layerList"></div>
@@ -981,6 +1074,10 @@
         <label>不透明</label>
         <input type="range" id="lyOpa" min="5" max="100" value="100" style="flex:1">
         <span class="val" id="lyOpaVal">100%</span>
+      </div>
+      <div class="row">
+        <label>&nbsp;</label>
+        <label class="chk" style="flex:1" title="关闭后，该图层不能被置于顶层；已在顶层的会回到框线下方"><input type="checkbox" id="lyAllowTop"> 允许该图层置于顶层（覆盖框线）</label>
       </div>
       <div class="btns">
         <button id="btnCompCrop" class="ghost" style="flex:1">裁剪</button>
@@ -1176,11 +1273,17 @@
       fontSize: num('fontSize'),
       fontWeight: str('fontWeight'),
       color: colorState(),
+      colorGradAmt: num('colorGradAmt'),
       shadow: chk('shadow'),
       shadowBlur: num('shadowBlur'),
       shadowColor: str('shadowColor'),
       textStrokeW: num('textStrokeW'),
       textStrokeColor: str('textStrokeColor'),
+      strokeGrad: chk('strokeGrad'),
+      strokeColor1: str('strokeColor1'),
+      strokeColor2: str('strokeColor2'),
+      strokeDir: str('strokeDir'),
+      strokeGradAmt: num('strokeGradAmt'),
       alignH: str('alignH'),
       alignV: str('alignV'),
       lineHeight: num('lineHeight'),
@@ -2016,11 +2119,23 @@
     var n = parseInt(h, 16);
     return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
   }
+  function mixHex(a, b, t){                         // 两个 hex 颜色按比例混合：t=0 取 a，t=1 取 b
+    function rgb(hex){
+      var h = String(hex || '#000000').replace('#', '');
+      if (h.length === 3) h = h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
+      var n = parseInt(h, 16);
+      if (isNaN(n)) n = 0;
+      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    }
+    var A = rgb(a), B = rgb(b);
+    function h2(v){ v = Math.max(0, Math.min(255, Math.round(v))); return (v < 16 ? '0' : '') + v.toString(16); }
+    return '#' + h2(A[0] + (B[0] - A[0]) * t) + h2(A[1] + (B[1] - A[1]) * t) + h2(A[2] + (B[2] - A[2]) * t);
+  }
 
   // 竖排时需旋转的标点：句读点、括号、引号、破折号/省略号/间隔号，以及常见半角标点
   var ROT_PUNCT = /[，。、；：！？；：．·…～—－_,.;:!?~()\[\]{}<>「」『』【】〔〕（）〈〉《》]/;
 
-  function draw(ctx, s, g, scale){
+  function draw(ctx, s, g, scale, textOnly){
     var W = g.W, H = g.H, box = g.box;
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     ctx.clearRect(0, 0, W, H);
@@ -2028,9 +2143,10 @@
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
-    frameFill(ctx, s, g);
-    frameStroke(ctx, s, g);
-
+    if (!textOnly){                                // textOnly：连框导入时只出文字，边框交给联合边框层
+      frameFill(ctx, s, g);
+      frameStroke(ctx, s, g);
+    }
     drawText(ctx, s, g);
   }
 
@@ -2122,25 +2238,69 @@
       ctx.shadowBlur = 0;
       ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0;
     }
-    ctx.fillStyle = s.color;
-    var gradC = null, gcps = null, gx0 = 0, gy0 = 0, gx1 = 0, gy1 = g.H;   // 文字渐变（固定于画布坐标，所有字共享一个渐变）
+
+    function gradAmt(v){
+      var a = (typeof v === 'number' ? v : 100) / 100;
+      if (!(a >= 0)) a = 0;
+      if (a > 1) a = 1;
+      return a;
+    }
+    var fs = s.fontSize || 10;
+    var gi = null;
     if (s.color && s.color.slice(0, 5) === 'grad:'){
-      gcps = s.color.split(':');
-      var gdir = gcps[3] || 'v';
-      if (gdir === 'h'){ gx1 = g.W; gy1 = 0; }
-      else if (gdir === 'd1'){ gx1 = g.W; gy1 = g.H; }
-      else if (gdir === 'd2'){ gx0 = g.W; gx1 = 0; }
-      gradC = ctx.createLinearGradient(gx0, gy0, gx1, gy1);
-      gradC.addColorStop(0, gcps[1]);
-      gradC.addColorStop(1, gcps[2]);
-      ctx.fillStyle = gradC;
+      var gp = s.color.split(':');
+      var c1 = gp[1] || '#000000', c2 = gp[2] || c1;
+      gi = { dir: gp[3] || 'v', c1: c1, c2: mixHex(c1, c2, gradAmt(s.colorGradAmt)) };
     }
     var tsw = s.textStrokeW || 0;                    // 文字描边（漫画字轮廓效果），先描后填
+    var si = null;                                   // 描边渐变独立于文字填充渐变
+    if (tsw > 0 && s.strokeGrad){
+      var oldGrad = (s.color && s.color.slice(0, 5) === 'grad:') ? s.color.split(':') : null;
+      var sc1 = s.strokeColor1 || (oldGrad ? oldGrad[1] : s.textStrokeColor) || '#ffffff';
+      var sc2 = s.strokeColor2 || (oldGrad ? oldGrad[2] : sc1) || sc1;
+      var sdir = s.strokeDir || (oldGrad ? oldGrad[3] : 'v') || 'v';
+      var samt = (typeof s.strokeGradAmt === 'number') ? s.strokeGradAmt
+                : (oldGrad && typeof s.colorGradAmt === 'number' ? s.colorGradAmt : 100);
+      si = { dir: sdir, c1: sc1, c2: mixHex(sc1, sc2, gradAmt(samt)) };
+    }
+    ctx.fillStyle = gi ? gi.c1 : s.color;
     if (tsw > 0){
       ctx.lineJoin = 'round';
       ctx.miterLimit = 2;
       ctx.lineWidth = tsw;
-      ctx.strokeStyle = s.textStrokeColor || '#ffffff';
+      ctx.strokeStyle = si ? si.c1 : (s.textStrokeColor || '#ffffff');
+    }
+    function glyphGrad(info, left, top, right, bottom){  // 每个字独立一套渐变，范围限定在该字自己的字格内
+      var x0 = left, y0 = top, x1 = right, y1 = bottom;
+      if (info.dir === 'v'){ x0 = x1 = (left + right) / 2; y0 = top; y1 = bottom; }
+      else if (info.dir === 'h'){ y0 = y1 = (top + bottom) / 2; x0 = left; x1 = right; }
+      else if (info.dir === 'd2'){ x0 = right; y0 = top; x1 = left; y1 = bottom; }
+      var gr = ctx.createLinearGradient(x0, y0, x1, y1);
+      gr.addColorStop(0, info.c1);
+      gr.addColorStop(1, info.c2);
+      return gr;
+    }
+    function paintGlyph(ch, cx, cy, gw){
+      var left = cx - gw / 2, right = cx + gw / 2, top = cy - fs / 2, bottom = cy + fs / 2;
+      if (gi) ctx.fillStyle = glyphGrad(gi, left, top, right, bottom);
+      if (tsw > 0 && si) ctx.strokeStyle = glyphGrad(si, left, top, right, bottom);
+      if (tsw > 0) ctx.strokeText(ch, cx, cy);
+      ctx.fillText(ch, cx, cy);
+    }
+    function paintGlyphRotated(ch, x, y, gw){        // 竖排旋转标点：渐变随字一起旋转
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(Math.PI / 2);
+      var left = -gw / 2, right = gw / 2, top = -fs / 2, bottom = fs / 2;
+      if (gi) ctx.fillStyle = glyphGrad(gi, left, top, right, bottom);
+      if (tsw > 0 && si) ctx.strokeStyle = glyphGrad(si, left, top, right, bottom);
+      if (tsw > 0) ctx.strokeText(ch, 0, 0);
+      ctx.fillText(ch, 0, 0);
+      ctx.restore();
+    }
+    function charWidth(ch){
+      var m = ctx.measureText(ch);
+      return Math.max(1, (m && m.width) || fs * 0.6);
     }
 
     var lo = g.lo;
@@ -2162,26 +2322,13 @@
         for (var j = 0; j < blk.chars.length; j++){
           var it = blk.chars[j];
           var cy = y + (it.adv - s.letterSpacing) / 2;
+          var gw = charWidth(it.ch);
           if (s.rotatePunct && ROT_PUNCT.test(it.ch)){
             // 顺时针旋转 90°，并把字形移到所在字格的右上象限（竖排标点位置），且保证不越出列宽
             var off = Math.min(s.fontSize * 0.24, Math.max(0, (lo.step - s.fontSize) * 0.5));
-            ctx.save();
-            ctx.translate(cx + off, cy - off);
-            ctx.rotate(Math.PI / 2);
-            if (gradC){                                // 渐变固定于画布：把画布端点换算到字的局部坐标（90° 旋转的逆变换）
-              var ax = gx0 - (cx + off), ay = gy0 - (cy - off);
-              var bx = gx1 - (cx + off), by = gy1 - (cy - off);
-              var lg = ctx.createLinearGradient(ay, -ax, by, -bx);
-              lg.addColorStop(0, gcps[1]);
-              lg.addColorStop(1, gcps[2]);
-              ctx.fillStyle = lg;
-            }
-            if (tsw > 0) ctx.strokeText(it.ch, 0, 0);
-            ctx.fillText(it.ch, 0, 0);
-            ctx.restore();
+            paintGlyphRotated(it.ch, cx + off, cy - off, gw);
           } else {
-            if (tsw > 0) ctx.strokeText(it.ch, cx, cy);
-            ctx.fillText(it.ch, cx, cy);
+            paintGlyph(it.ch, cx, cy, gw);
           }
           y += it.adv;
         }
@@ -2199,8 +2346,7 @@
         var x = lx;
         for (var t = 0; t < line.chars.length; t++){
           var c = line.chars[t];
-          if (tsw > 0) ctx.strokeText(c.ch, x + (c.adv - s.letterSpacing) / 2, cyy);
-          ctx.fillText(c.ch, x + (c.adv - s.letterSpacing) / 2, cyy);
+          paintGlyph(c.ch, x + (c.adv - s.letterSpacing) / 2, cyy, charWidth(c.ch));
           x += c.adv;
         }
         startY2 += line.chars.length === 0 ? lo.step * 0.6 : lo.step;
@@ -2282,34 +2428,56 @@
   // 2) 用所有框形状的联合剪影（不膨胀）擦掉落在联合体内部的描边；
   // 3) 每条描边的断口端面 = 联合体边界 = 对方描边带的内缘 → 衔接处严丝合缝，
   //    重叠区内部无线，透明背景（空心框）同样成立
-  function drawMulti(ctx, items, W, H, scale){
+  function drawMulti(ctx, items, W, H, scale, skipText){
     var pw = Math.max(1, Math.round(W * scale)), ph = Math.max(1, Math.round(H * scale));
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     ctx.clearRect(0, 0, W, H);
-    // 联合剪影 U（所有框的填充形状并集，含尾巴与圆点）
+    function maskShape(c, it){                      // 框形状并集蒙版（含尾巴与圆点）
+      c.save(); c.translate(it.fx, it.fy);
+      c.beginPath();
+      if (it.s.shape === 'none'){
+        var mb = it.g.box;
+        c.rect(mb.x, mb.y, mb.w, mb.h);
+      } else if (it.g.tail) bubblePath(c, it.s, it.g);
+      else shapePath(c, it.s, it.g, 0);
+      c.fill();
+      if (it.g.tail && it.g.tail.dots){
+        it.g.tail.dots.forEach(function(d){
+          c.beginPath(); c.arc(d.x, d.y, d.r, 0, Math.PI * 2); c.fill();
+        });
+      }
+      c.restore();
+    }
+    // 联合剪影 U（所有框的填充形状并集，用于擦掉重叠区内部描边）
     var mk = document.createElement('canvas');
     mk.width = pw; mk.height = ph;
     var mc = mk.getContext('2d');
     mc.setTransform(scale, 0, 0, scale, 0, 0);
     mc.fillStyle = '#000';
+    items.forEach(function(it){ maskShape(mc, it); });
+
+    // 填充层：每个像素只填一次底色，避免重叠区透明度叠乘变深
+    var filled = document.createElement('canvas');
+    filled.width = pw; filled.height = ph;
+    var fk = filled.getContext('2d');
+    fk.setTransform(scale, 0, 0, scale, 0, 0);
+    fk.fillStyle = '#000';
     items.forEach(function(it){
-      mc.save(); mc.translate(it.fx, it.fy);
-      mc.beginPath();
-      if (it.g.tail) bubblePath(mc, it.s, it.g);
-      else shapePath(mc, it.s, it.g, 0);
-      mc.fill();
-      if (it.g.tail && it.g.tail.dots){
-        it.g.tail.dots.forEach(function(d){
-          mc.beginPath(); mc.arc(d.x, d.y, d.r, 0, Math.PI * 2); mc.fill();
-        });
-      }
-      mc.restore();
-    });
-    // 填充层：先画所有框的填充（重叠区自然连通）
-    items.forEach(function(it){
-      ctx.save(); ctx.translate(it.fx, it.fy);
-      frameFill(ctx, it.s, it.g);
-      ctx.restore();
+      if (it.s.bgTransparent || !(it.s.bgOpacity > 0)) return;
+      var one = document.createElement('canvas');
+      one.width = pw; one.height = ph;
+      var oc = one.getContext('2d');
+      oc.setTransform(scale, 0, 0, scale, 0, 0);
+      oc.save(); oc.translate(it.fx, it.fy);
+      frameFill(oc, it.s, it.g);
+      oc.restore();
+      oc.setTransform(1, 0, 0, 1, 0, 0);
+      oc.globalCompositeOperation = 'destination-out';
+      oc.drawImage(filled, 0, 0);                   // 已填过的像素不再叠第二次
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(one, 0, 0);
+      ctx.setTransform(scale, 0, 0, scale, 0, 0);
+      maskShape(fk, it);                            // 记录已填区域
     });
     // 描边：逐框外移描边 → 擦掉联合体内部 → 合成
     items.forEach(function(it){
@@ -2326,6 +2494,7 @@
       ctx.drawImage(sl, 0, 0);
       ctx.setTransform(scale, 0, 0, scale, 0, 0);
     });
+    if (skipText) return;                          // 连框导入：联合边框层只留填充与无缝边框，文字另作独立图层
     // 文字最上层
     items.forEach(function(it){
       ctx.save(); ctx.translate(it.fx, it.fy);
@@ -2355,6 +2524,7 @@
       else if (PCT_FIELDS[id]) el.value = st[id] * PCT_FIELDS[id];
       else el.value = st[id];
     });
+    $('text').value = typeof st.text === 'string' ? st.text : '';   // text 不在 tplIds 里，需单独按框回填
     if (st.color && String(st.color).slice(0, 5) === 'grad:'){   // 文字渐变：回填两个取色器与方向
       var cp2 = st.color.split(':');
       $('colorGrad').checked = true;
@@ -2362,10 +2532,18 @@
       $('color').value = cp2[1];
       $('color2').value = cp2[2];
       $('colorDir').value = cp2[3] || 'v';
+      if (!('colorGradAmt' in st)) $('colorGradAmt').value = 100;
     } else {
       $('colorGrad').checked = false;
       $('colorGradRow').style.display = 'none';
     }
+    var oldGP = (st.color && String(st.color).slice(0, 5) === 'grad:') ? String(st.color).split(':') : null;
+    if (!('strokeGrad' in st)) $('strokeGrad').checked = false;
+    if (!('strokeColor1' in st)) $('strokeColor1').value = oldGP ? oldGP[1] : (st.textStrokeColor || '#ffffff');
+    if (!('strokeColor2' in st)) $('strokeColor2').value = oldGP ? oldGP[2] : '#e11d48';
+    if (!('strokeDir' in st)) $('strokeDir').value = oldGP ? (oldGP[3] || 'v') : 'v';
+    if (!('strokeGradAmt' in st)) $('strokeGradAmt').value = (oldGP && typeof st.colorGradAmt === 'number') ? st.colorGradAmt : 100;
+    $('strokeGradBox').style.display = $('strokeGrad').checked ? '' : 'none';
     if (st.direction){
       var rs = document.getElementsByName('direction');
       for (var i = 0; i < rs.length; i++) rs[i].checked = (rs[i].value === st.direction);
@@ -2376,8 +2554,11 @@
     Object.keys(syncFns).forEach(function(k){ syncFns[k](); });
     syncMode();
   }
+  function syncMultiEdit(){                         // 把当前控件值写回正在编辑的连框，保证预览/导出读到最新内容
+    if (multi.on && multi.frames.length && multi.frames[multi.act]) multi.frames[multi.act].st = state();
+  }
   function selectFrame(idx){
-    if (multi.frames[multi.act]) multi.frames[multi.act].st = state();  // 先存回当前编辑
+    syncMultiEdit();                                // 先存回当前编辑
     multi.act = idx;
     applyFrameToUI(multi.frames[idx].st);
     refreshFrameSel();
@@ -2464,7 +2645,7 @@
   });
   $('btnFrameAdd').addEventListener('click', function(){
     if (!multi.on) return;
-    multi.frames[multi.act].st = state();
+    syncMultiEdit();
     var cur = multi.frames[multi.act];
     var gw = computeGeometry(cur.st).W;
     var st2 = JSON.parse(JSON.stringify(cur.st));   // 复制当前框的全部样式
@@ -2472,7 +2653,7 @@
     selectFrame(multi.frames.length - 1);
     msg('已新增框（复制当前框样式），在预览中拖动让它与原框重叠');
   });
-  $('btnFrameDel').addEventListener('click', function(){
+  $('btnMultiFrameDel').addEventListener('click', function(){
     if (!multi.on) return;
     if (multi.frames.length <= 1){ msg('至少保留一个框'); return; }
     multi.frames.splice(multi.act, 1);
@@ -2762,7 +2943,9 @@
                ['radius','radiusVal',0,'',1],['shadowBlur','shadowBlurVal',0,'',1],['textStrokeW','textStrokeWVal',0,'',1],
                ['tailAngle','tailAngleVal',0,'°',1],['tailLen','tailLenVal',0,'',1],
                ['tailWidth','tailWidthVal',0,'',1],['tailCurl','tailCurlVal',2,'',0.01],
-               ['wobbleAmp','wobbleAmpVal',0,'%',1],['spikes','spikesVal',0,'',1]];
+               ['wobbleAmp','wobbleAmpVal',0,'%',1],['spikes','spikesVal',0,'',1],
+               ['colorGradAmt','colorGradAmtVal',0,'%',1],
+               ['strokeGradAmt','strokeGradAmtVal',0,'%',1]];
   var syncFns = {};
   pairs.forEach(function(p){
     var el = $(p[0]);
@@ -2791,14 +2974,21 @@
     $(id).addEventListener('input', render);
   });
   // Android WebView 颜色选择器常只触发 change → 取色器补 change 监听（重复触发 render 无害）
-  ['color','shadowColor','bgColor','borderColor','color2'].forEach(function(id){
+  ['color','shadowColor','bgColor','borderColor','color2','strokeColor1','strokeColor2'].forEach(function(id){
     $(id).addEventListener('change', render);
   });
-  ['textStrokeColor','color2','colorDir'].forEach(function(id){
+  ['textStrokeColor','color2','colorDir','strokeColor1','strokeColor2','strokeDir'].forEach(function(id){
     $(id).addEventListener('input', render);       // 文字描边色与渐变第二色/方向实时重绘（textStrokeColor 原先漏挂）
   });
   $('colorGrad').addEventListener('change', function(){
-    $('colorGradRow').style.display = this.checked ? '' : 'none';   // 文字渐变：勾/去立即重绘
+    var on = this.checked;
+    $('colorGradRow').style.display = on ? '' : 'none';             // 文字渐变：勾/去立即重绘
+    syncRecentVisibility();
+    render();
+  });
+  $('strokeGrad').addEventListener('change', function(){
+    $('strokeGradBox').style.display = this.checked ? '' : 'none';  // 描边渐变独立开关，不依赖文字渐变
+    syncRecentVisibility();
     render();
   });
 
@@ -2814,6 +3004,20 @@
 
   document.querySelectorAll('input[name="direction"]').forEach(function(el){
     el.addEventListener('change', function(){ syncMode(); render(); });
+  });
+
+  // 连框模式：控件值先写回当前框快照，再让已有监听重绘；capture 保证 render 读到的是新内容
+  ['input', 'change'].forEach(function(ev){
+    document.addEventListener(ev, function(e){
+      if (!multi.on || !multi.frames.length) return;
+      if (document.body.dataset.view === 'comp') return;
+      var t = e.target, id = t && t.id;
+      if (!id || id === 'multiOn' || id === 'frameSel' || id === 'frameX' || id === 'frameY' || t.type === 'file') return;
+      syncMultiEdit();
+    }, true);
+  });
+  $('btnRandomWobble').addEventListener('click', function(){
+    if (multi.on) syncMultiEdit();                  // 随机样式按钮不走 input/change
   });
 
   // ---------- 主题：默认跟随系统，手动切换后记住选择 ----------
@@ -2872,6 +3076,11 @@
     var tail = $('tailOn').checked;
     $('tailDetails').style.display = tail ? '' : 'none';
     $('rowCurl').style.display = (tail && $('tailShape').value === 'curve') ? '' : 'none';
+    // 渐变功能行的显隐跟随勾选框：刷新恢复 / 套用模板时不能只回填勾选状态
+    $('colorGradRow').style.display = $('colorGrad').checked ? '' : 'none';
+    $('strokeGradBox').style.display = $('strokeGrad').checked ? '' : 'none';
+    $('frameBgGradRow').style.display = $('frameBgGrad').checked ? '' : 'none';
+    syncRecentVisibility();                        // 形状/行显隐变化后同步最近色板，避免无框时残留
   }
 
   // ---------- 模板：把当前全部参数存起来，随时一键套用 ----------
@@ -2930,6 +3139,7 @@
     customFontName = userFonts[nm] ? nm : null;
     Object.keys(syncFns).forEach(function(k){ syncFns[k](); });  // 刷新滑块数值显示
     syncMode();                                                  // 刷新行显隐 / 尖刺上限
+    syncMultiEdit();                                             // 连框模式下模板作用到当前框
     render();
   }
 
@@ -3013,7 +3223,272 @@
   }
   var pages = [{ name: '第 1 页', hidden: false, st: curState() }];
   var curPage = 0;
-  function saveCurPage(){ pages[curPage].st = curState(); }
+
+  // ==================== 工作间 ====================
+  // 每个工作间保存一组多页画布；当前工作间的 pages/curPage 仍是全局编辑对象
+  function blankPageState(){
+    return { L: [], W: 1080, H: 1520, bg: '#ffffff', SL: null, act: -1,
+             F: [], AF: -1, FD: null, FS: 0, SO: false, SP: null };
+  }
+  function freshPage(name){ return { name: name || '第 1 页', hidden: false, st: blankPageState() }; }
+  var workspaces = [{ id: 'ws-default', name: '工作间 1',
+                      pages: pages, curPage: curPage }];
+  var activeWorkspace = workspaces[0];
+
+  function syncActiveWorkspace(){
+    if (!activeWorkspace) return;
+    if (!pages.length){ pages = [freshPage()]; curPage = 0; }
+    pages[curPage].st = curState();
+    activeWorkspace.pages = pages;
+    activeWorkspace.curPage = curPage;
+  }
+  function loadWorkspace(ws){
+    if (!ws) return;
+    syncActiveWorkspace();
+    activeWorkspace = ws;
+    pages = ws.pages && ws.pages.length ? ws.pages : [freshPage()];
+    ws.pages = pages;
+    curPage = Math.min(Math.max(parseInt(ws.curPage, 10) || 0, 0), pages.length - 1);
+    comp.crop = null; $('compCropGroup').style.display = 'none';
+    applyState(pages[curPage].st);
+    renderPageStrip();
+    drawComp();
+    renderWorkspaceUI();                          // 同步面板工作间名与各间预览
+    compMsg('已进入 ' + ws.name + '（' + pages.length + ' 页）');
+    scheduleSave();
+  }
+  function newWorkspace(){
+    syncActiveWorkspace();
+    var n = workspaces.length + 1;
+    var ws = { id: 'ws-' + Date.now() + '-' + n, name: '工作间 ' + n,
+               pages: [freshPage()], curPage: 0 };
+    workspaces.push(ws);
+    loadWorkspace(ws);
+    compMsg('已新建 ' + ws.name + '：一张全新的空白画布');
+  }
+  function workspaceLabel(ws){ return ws.name + '（' + ((ws.pages && ws.pages.length) || 1) + ' 页）'; }
+  function renderWorkspaceUI(){
+    if ($('wsName')) $('wsName').textContent = activeWorkspace ? activeWorkspace.name : '';
+    var list = $('wsList');
+    if (!list) return;
+    list.innerHTML = '';
+    workspaces.forEach(function(ws){
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'ws-row' + (ws === activeWorkspace ? ' active' : '');
+      var cv = document.createElement('canvas');
+      cv.className = 'ws-thumb'; cv.width = 54; cv.height = 72;
+      var meta = document.createElement('span');
+      meta.className = 'ws-meta';
+      var name = document.createElement('span');
+      name.className = 'ws-name'; name.textContent = ws.name;
+      var sub = document.createElement('span');
+      sub.className = 'ws-sub';
+      var first = ws.pages && ws.pages[0];
+      var fw = first && first.st ? (first.st.W || 1080) : 1080;
+      var fh = first && first.st ? (first.st.H || 1520) : 1520;
+      sub.textContent = ((ws.pages && ws.pages.length) || 1) + ' 页 · 首张 ' + fw + '×' + fh;
+      meta.appendChild(name); meta.appendChild(sub);
+      btn.appendChild(cv); btn.appendChild(meta);
+      btn.addEventListener('click', function(){ loadWorkspace(ws); closeWorkspacePicker(); });
+      list.appendChild(btn);
+      if (first && first.st) paintStateThumb(cv, first.st);
+    });
+  }
+  function openWorkspacePicker(){
+    syncActiveWorkspace();                        // 打开前先存当前编辑，预览才反映最新画面
+    renderWorkspaceUI();
+    $('wsModal').style.display = 'flex';
+  }
+  function closeWorkspacePicker(){ $('wsModal').style.display = 'none'; }
+  $('btnWsSwitch').addEventListener('click', openWorkspacePicker);
+  $('btnWsClose').addEventListener('click', closeWorkspacePicker);
+  $('btnWsNew').addEventListener('click', function(){ newWorkspace(); closeWorkspacePicker(); });
+
+  // ==================== 自动保存 / 刷新恢复 ====================
+  // 合成页整组状态（含图层图片的 dataURL）存 IndexedDB；文字框当前内容/参数也一起存，刷新后自动回填。
+  var PROJECT_DB = 'btg-project-db', PROJECT_STORE = 'projects', PROJECT_KEY = 'current';
+  var saveTimer = null, restoring = false, saveWarned = false;
+  var imgUrlCache = new WeakMap();
+  function projectDB(){
+    return new Promise(function(res, rej){
+      if (!window.indexedDB){ rej(new Error('no indexedDB')); return; }
+      var req = indexedDB.open(PROJECT_DB, 1);
+      req.onupgradeneeded = function(){
+        if (!req.result.objectStoreNames.contains(PROJECT_STORE)) req.result.createObjectStore(PROJECT_STORE);
+      };
+      req.onsuccess = function(){ res(req.result); };
+      req.onerror = function(){ rej(req.error || new Error('open failed')); };
+    });
+  }
+  function projectPut(rec){
+    return projectDB().then(function(db){
+      return new Promise(function(res, rej){
+        var tx = db.transaction(PROJECT_STORE, 'readwrite');
+        tx.objectStore(PROJECT_STORE).put(rec, PROJECT_KEY);
+        tx.oncomplete = function(){ db.close(); res(true); };
+        tx.onerror = function(){ db.close(); rej(tx.error || new Error('put failed')); };
+      });
+    });
+  }
+  function projectGet(){
+    return projectDB().then(function(db){
+      return new Promise(function(res, rej){
+        var req = db.transaction(PROJECT_STORE, 'readonly').objectStore(PROJECT_STORE).get(PROJECT_KEY);
+        req.onsuccess = function(){ db.close(); res(req.result || null); };
+        req.onerror = function(){ db.close(); rej(req.error || new Error('get failed')); };
+      });
+    });
+  }
+  function imgDataUrl(img){
+    if (!img) return '';
+    try { if (imgUrlCache.has(img)) return imgUrlCache.get(img); } catch (e) {}
+    var url = '';
+    try {
+      if (typeof img.toDataURL === 'function') url = img.toDataURL('image/png');
+      else if (typeof img.src === 'string' && img.src.indexOf('data:') === 0) url = img.src;
+      else {
+        var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+        if (w && h){
+          var c = document.createElement('canvas'); c.width = w; c.height = h;
+          c.getContext('2d').drawImage(img, 0, 0);
+          url = c.toDataURL('image/png');
+        }
+      }
+    } catch (e) {}
+    try { imgUrlCache.set(img, url); } catch (e) {}
+    return url;
+  }
+  function serializeStateForSave(st, ctx){
+    var out = {};
+    Object.keys(st || {}).forEach(function(k){
+      if (k === 'P' || k === 'CP') return;          // 历史快照不必落盘
+      if (k === 'L'){
+        out.L = (st.L || []).map(function(l){
+          var o = {}, url = imgDataUrl(l.img), ref = -1;
+          Object.keys(l).forEach(function(fk){ if (fk !== 'img') o[fk] = l[fk]; });
+          if (url){
+            ref = ctx.imgs.length;
+            ctx.imgs.push(url);
+          }
+          o.imgRef = ref;                           // 图片本体存 ctx.imgs，页面只存引用
+          return o;
+        }).filter(function(l){ return l.imgRef >= 0; });
+      } else {
+        try { out[k] = JSON.parse(JSON.stringify(st[k])); } catch (e) { out[k] = st[k]; }
+      }
+    });
+    return out;
+  }
+  function buildProjectRecord(){
+    syncActiveWorkspace();
+    var ctx = { imgs: [] }, rec = { v: 2, t: Date.now(), view: document.body.dataset.view || 'text',
+                                    activeWorkspace: activeWorkspace ? activeWorkspace.id : '' };
+    try {
+      rec.text = { text: $('text').value, direction: radio('direction') || '', values: tplValues() };
+    } catch (e) {}
+    var wsRecs = workspaces.map(function(ws){
+      return { id: ws.id, name: ws.name, curPage: ws.curPage,
+               pages: ws.pages.map(function(p){
+                 return { name: p.name, hidden: !!p.hidden, st: serializeStateForSave(p.st, ctx) };
+               }) };
+    });
+    rec.workspaces = wsRecs;
+    var act = workspaces.indexOf(activeWorkspace);
+    var actRec = wsRecs[act] || wsRecs[0];
+    rec.pages = actRec ? actRec.pages : [];           // 兼容旧版本读取：仍保存当前工作间的画布
+    rec.curPage = actRec ? actRec.curPage : 0;
+    rec.imgs = ctx.imgs;
+    return rec;
+  }
+  function persistNow(){
+    if (restoring) return Promise.resolve(false);
+    var rec;
+    try { rec = buildProjectRecord(); } catch (e) { return Promise.resolve(false); }
+    return projectPut(rec).catch(function(){
+      if (!saveWarned){ saveWarned = true; try { compMsg('自动保存失败：浏览器存储空间不足或不可用'); } catch (e) {} }
+      return false;
+    });
+  }
+  function scheduleSave(){
+    if (restoring) return;
+    if (saveTimer) clearTimeout(saveTimer);
+    saveTimer = setTimeout(function(){ saveTimer = null; persistNow(); }, 500);
+  }
+  function loadSavedImages(list){
+    return Promise.all((list || []).map(function(src){
+      return new Promise(function(res){
+        if (!src){ res(null); return; }
+        var im = new Image();
+        im.onload = function(){ res(im); };
+        im.onerror = function(){ res(null); };
+        im.src = src;
+      });
+    }));
+  }
+  function deserializeState(st, imgs){
+    var out = {};
+    Object.keys(st || {}).forEach(function(k){
+      if (k === 'L'){
+        out.L = (st.L || []).map(function(l){
+          var o = Object.assign({}, l), im = imgs[l.imgRef];
+          delete o.imgRef;
+          return im ? Object.assign(o, { img: im }) : null;
+        }).filter(function(l){ return !!l; });
+      } else out[k] = st[k];
+    });
+    if (!Array.isArray(out.L)) out.L = [];
+    return out;
+  }
+  function restoreView(v){
+    document.body.dataset.view = (v === 'comp') ? 'comp' : 'text';
+    document.querySelectorAll('.topnav button').forEach(function(b){
+      b.classList.toggle('active', b.dataset.view === document.body.dataset.view);
+    });
+    if (document.body.dataset.view === 'comp' && !view.fitted) requestAnimationFrame(fitView);
+  }
+  function restoreProject(){
+    restoring = true;
+    return projectGet().then(function(rec){
+      if (!rec || rec.v !== 2) return false;
+      var wsDefs = rec.workspaces;
+      if (!Array.isArray(wsDefs) || !wsDefs.length){
+        if (!Array.isArray(rec.pages) || !rec.pages.length) return false;
+        wsDefs = [{ id: 'ws-default', name: '工作间 1', curPage: rec.curPage, pages: rec.pages }];  // 旧存档升级为单工作间
+      }
+      return loadSavedImages(rec.imgs).then(function(imgs){
+        workspaces = wsDefs.map(function(ws, wi){
+          var ps = (ws.pages || []).map(function(p, i){
+            return { name: p.name || ('第 ' + (i + 1) + ' 页'), hidden: !!p.hidden, st: deserializeState(p.st, imgs) };
+          });
+          if (!ps.length) ps = [freshPage()];
+          return { id: ws.id || ('ws-' + wi), name: ws.name || ('工作间 ' + (wi + 1)),
+                   pages: ps, curPage: ws.curPage };
+        });
+        activeWorkspace = workspaces.filter(function(ws){ return ws.id === rec.activeWorkspace; })[0] || workspaces[0];
+        pages = activeWorkspace.pages;
+        curPage = Math.min(Math.max(parseInt(activeWorkspace.curPage, 10) || 0, 0), pages.length - 1);
+        if (rec.text){
+          if (typeof rec.text.text === 'string') $('text').value = rec.text.text;
+          if (rec.text.direction){
+            var rs = document.getElementsByName('direction');
+            for (var i = 0; i < rs.length; i++) rs[i].checked = (rs[i].value === rec.text.direction);
+          }
+          if (rec.text.values) tplApply(rec.text.values);
+          try { localStorage.setItem(FONT_CUR_KEY, $('fontFamily').value || ''); } catch (e) {}  // 避免随后字体恢复覆盖存档里的字体选择
+        }
+        restoreView(rec.view);
+        applyState(pages[curPage].st);
+        renderPageStrip();
+        drawComp();
+        if (document.body.dataset.view === 'comp') openWorkspacePicker();
+        compMsg('已恢复 ' + workspaces.length + ' 个工作间（当前 ' + pages.length + ' 页）');
+        return true;
+      });
+    }).catch(function(){ return false; }).then(function(ok){ restoring = false; return ok; });
+  }
+
+  function saveCurPage(){ pages[curPage].st = curState(); scheduleSave(); }
   // 把某页状态灌回当前 comp/layers 并同步 UI（历史恢复与切页共用）
   function applyState(st){
     layers = cloneLayerList(st.L);
@@ -3085,6 +3560,7 @@
     saveCurPage();
     pages[i].hidden = !pages[i].hidden;
     renderPageStrip();
+    scheduleSave();
     compMsg('第 ' + (i + 1) + ' 页已' + (pages[i].hidden ? '隐藏（不参与导出）' : '显示'));
   }
   // 临时把某页状态灌入全局供渲染函数使用（同步执行，finally 复原；缩略图与导出共用）
@@ -3112,17 +3588,24 @@
     layers.forEach(function(l){ if (l.visible && !l.aboveFrames) drawLayer(ctx, l); });
     drawFrameBorders(ctx);
     layers.forEach(function(l){ if (l.visible && l.aboveFrames) drawLayer(ctx, l); });   // 置顶层：画在框线之后，可覆盖框
+    paintTopSpeed(ctx);                            // 顶层速度线与预览一致
   }
-  function drawPageThumb(i, st){
-    var cv = $('pageStrip').querySelector('[data-pg="' + i + '"] canvas');
-    if (!cv) return;
+  function paintStateThumb(cv, st){
+    if (!cv || !st) return;
+    var s = Object.assign({ L: [], W: 1080, H: 1520, bg: '#ffffff', SL: null, act: -1,
+                            F: [], AF: -1, FD: null, FS: 0, SO: false, SP: null }, st);
+    var W = Math.max(1, s.W || 1080), H = Math.max(1, s.H || 1520);
     var x = cv.getContext('2d');
     x.setTransform(1, 0, 0, 1, 0, 0);
     x.clearRect(0, 0, cv.width, cv.height);
-    var k = Math.min(cv.width / st.W, cv.height / st.H);
-    x.translate((cv.width - st.W * k) / 2, (cv.height - st.H * k) / 2);
+    var k = Math.min(cv.width / W, cv.height / H);
+    x.translate((cv.width - W * k) / 2, (cv.height - H * k) / 2);
     x.scale(k, k);
-    withState(st, function(){ paintComposition(x); });
+    withState(s, function(){ paintComposition(x); });
+  }
+  function drawPageThumb(i, st){
+    var cv = $('pageStrip').querySelector('[data-pg="' + i + '"] canvas');
+    if (cv) paintStateThumb(cv, st);
   }
   function renderPageStrip(){
     var host = $('pageStrip');
@@ -3188,6 +3671,7 @@
         syncFrameBtns();
         renderPageStrip();
         drawComp();
+        openWorkspacePicker();                    // 每次进入图片合成先选择工作间
       } else {
         closeCompPanel();                          // 离开合成页收起竖屏抽屉
       }
@@ -3438,6 +3922,10 @@
     for (var i = 0; i < comp.frames.length; i++) if (comp.frames[i].id === id) return comp.frames[i];
     return null;
   }
+  function frameIndexById(id){
+    for (var i = 0; i < comp.frames.length; i++) if (comp.frames[i].id === id) return i;
+    return -1;
+  }
   function framePath(ctx, f){
     ctx.beginPath();
     f.pts.forEach(function(pt, i){
@@ -3457,6 +3945,17 @@
     var cx = 0, cy = 0;
     f.pts.forEach(function(p){ cx += p.x; cy += p.y; });
     return { x: cx / f.pts.length, y: cy / f.pts.length };
+  }
+  function frameArea(f){                              // 多边形面积：嵌套时面积小的视为更内层
+    var a = 0, n = f.pts.length;
+    for (var i = 0, j = n - 1; i < n; j = i++){
+      a += f.pts[j].x * f.pts[i].y - f.pts[i].x * f.pts[j].y;
+    }
+    return Math.abs(a) / 2;
+  }
+  function frameHitOrder(){                           // 命中优先级：内层（面积小）优先，同面积后画的优先
+    return comp.frames.map(function(f, i){ return { i: i, a: frameArea(f) }; })
+      .sort(function(x, y){ return x.a - y.a || y.i - x.i; });
   }
   // 水平/垂直吸附：与任一已有顶点接近对齐（阈值内）时自动贴齐，返回吸附点与辅助线位置
   function snapGuide(p, pts, th){
@@ -3551,9 +4050,12 @@
     });
     return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
   }
-  function hitFrame(p){
-    for (var i = comp.frames.length - 1; i >= 0; i--)
+  function hitCompFrame(p){
+    var order = frameHitOrder();
+    for (var k = 0; k < order.length; k++){
+      var i = order[k].i;
       if (pointInPoly(comp.frames[i].pts, p)) return i;
+    }
     return -1;
   }
   // 预览：已存的框按实际样式（线宽/颜色）常显——0 线宽才用虚线提示是纯裁剪形状；
@@ -3703,7 +4205,7 @@
         } else ctx.fillStyle = f.bg;
         ctx.fillRect(0, 0, comp.W, comp.H);
       }
-      if (f.speedBg) paintSpeed(ctx, bx0, by0, bx1, by1, f.speedBg);
+      if (speedOnBg(f.speedBg)) paintSpeed(ctx, bx0, by0, bx1, by1, f.speedBg);
       ctx.restore();
     }
     if (!f.fill || f.fill === 'none') return;
@@ -3737,7 +4239,8 @@
     ctx.restore();
   }
   // ---------- 自定义速度线（画布底色 / 框内底色共用）----------
-  // 参数串：speed:模式:线色:不透明度:间隔:粗细:角度:随机种子:渐隐位置:由外向内:有线角度；种子固定 → 随机间隔每次重绘完全一致
+  // 参数串：speed:模式:线色:不透明度:间隔:粗细:角度:随机种子:渐隐位置:由外向内:有线角度:叠加位置；种子固定 → 随机间隔每次重绘完全一致
+  // 叠加位置 bg = 底色上（图片下方）；top = 顶层（覆盖所有图层，不会被上传图片遮挡）
   // 渐隐位置 0 = 不渐隐；1~100 = 从线段起点沿线渐变，到该百分比处完全消失（之后透明）
   // 由外向内 1 = 放射线从边缘向中心延伸（集中线）；0 = 从中心向四周扩散
   // 有线角度如 "0-90,180-270"（0°=右，90°=下）；留空 = 全周，支持跨 0 的 "300-30"
@@ -3748,7 +4251,8 @@
       gap: Math.max(2, parseInt(p[4], 10) || 14), width: Math.max(1, parseInt(p[5], 10) || 2),
       angle: parseInt(p[6], 10) || 0, seed: (parseInt(p[7], 10) || 1) >>> 0,
       fade: Math.max(0, Math.min(100, parseInt(p[8], 10) || 0)), inward: p[9] === '1',
-      arcs: (p[10] || '').replace(/[^\d,\-\.]/g, '') };
+      arcs: (p[10] || '').replace(/[^\d,\-\.]/g, ''),
+      layer: p[11] === 'top' ? 'top' : 'bg' };
   }
   function parseSpeedArcs(str){                      // "0-90,180-270" → [[0,90],[180,270]]；空 = 全周
     var out = [];
@@ -3805,6 +4309,8 @@
     speedCache[key] = segs;
     return segs;
   }
+  function speedOnBg(str){ return !!str && speedParams(str).layer !== 'top'; }
+  function speedOnTop(str){ return !!str && speedParams(str).layer === 'top'; }
   function paintSpeed(ctx, x0, y0, x1, y1, str){    // 只画线条：底色（纯色/渐变/透明）由调用方先画，两者共存
     var p = speedParams(str);
     ctx.save();
@@ -3849,7 +4355,18 @@
     } else ctx.fillStyle = comp.bg;
     ctx.fillRect(0, 0, comp.W, comp.H);
     }
-    if (comp.speedBg) paintSpeed(ctx, 0, 0, comp.W, comp.H, comp.speedBg);
+    if (speedOnBg(comp.speedBg)) paintSpeed(ctx, 0, 0, comp.W, comp.H, comp.speedBg);
+  }
+  function paintTopSpeed(ctx){                      // 顶层速度线：预览与导出共用，画在所有图层/框线之上
+    if (speedOnTop(comp.speedBg)) paintSpeed(ctx, 0, 0, comp.W, comp.H, comp.speedBg);
+    comp.frames.forEach(function(f){
+      if (!speedOnTop(f.speedBg)) return;
+      var bb = frameBBox(f);
+      ctx.save();
+      framePath(ctx, f); ctx.clip();
+      paintSpeed(ctx, bb.x, bb.y, bb.x + bb.w, bb.y + bb.h, f.speedBg);
+      ctx.restore();
+    });
   }
   function drawComp(){
     cvC.width = comp.W; cvC.height = comp.H;
@@ -3861,6 +4378,7 @@
     drawFramesOverlay(ctx);
     drawSplitOverlay(ctx);
     layers.forEach(function(l){ if (l.visible && l.aboveFrames) drawLayer(ctx, l); });   // 置顶层：盖住框线（与导出一致）
+    paintTopSpeed(ctx);                            // 可选：速度线画在最上层，不被图片遮挡
     if (comp.crop && layers[comp.crop.li]){
       if (comp.crop.kind === 'rect') drawCropOverlay(ctx, layers[comp.crop.li]);
       else drawLassoOverlay(ctx, layers[comp.crop.li]);
@@ -4047,6 +4565,7 @@
       box.appendChild(row);
     });
     $('compSelGroup').style.display = (comp.act >= 0 && layers[comp.act] && comp.crop === null) ? '' : 'none';
+    $('btnLayerTop').disabled = !(comp.act >= 0 && layers[comp.act] && layers[comp.act].allowTop !== false);
   }
   function syncCompSel(){
     renderLayerList();
@@ -4060,18 +4579,41 @@
       $('lyRotVal').textContent = Math.round(l.rot) + '°';
       $('lyOpa').value = l.opacity;
       $('lyOpaVal').textContent = l.opacity + '%';
+      $('lyAllowTop').checked = l.allowTop !== false;
     }
     renderFrameList();
     drawComp();
   }
+  $('btnLayerTop').addEventListener('click', function(){
+    var l = layers[comp.act];
+    if (!l){ compMsg('请先选中一个图层'); return; }
+    if (l.allowTop === false){ compMsg('该图层未允许置于顶层，请先在下方勾选允许'); return; }
+    if (l.aboveFrames && comp.act === layers.length - 1){ compMsg('该图层已在顶层'); return; }
+    pushSnap();
+    layers.splice(comp.act, 1);
+    layers.push(l);
+    l.aboveFrames = true;
+    comp.act = layers.length - 1;
+    syncCompSel();
+    compMsg('图层已置于顶层：将覆盖所有框线');
+  });
+  $('lyAllowTop').addEventListener('change', function(){
+    var l = layers[comp.act];
+    if (!l) return;
+    pushSnap();
+    l.allowTop = this.checked;
+    if (!this.checked && l.aboveFrames) l.aboveFrames = false;   // 取消权限时回到框线下方
+    syncCompSel();
+    compMsg(this.checked ? '已允许该图层置于顶层' : '已取消该图层置顶权限');
+  });
 
   // ---------- 新增图层 ----------
   // 选中了漫画框（actFrame）时：新图层自动绑定该框，位置放在框质心、按框内包盒适配缩放
   // fitToCanvas=true：上传图片等比适配画布（小图放大、大图缩小）并居中；
   // forceCanvas=true（选中「整个画布」目标）：即使有框也按整张画布适配，不绑定框；
-  // aboveFrames=true（画布上传置顶开关）：图层画在框线之后，可覆盖框
-  function addLayer(img, name, w0, h0, fitToCanvas, forceCanvas, aboveFrames){
-    pushSnap();
+  // aboveFrames=true（画布上传置顶开关）：图层画在框线之后，可覆盖框；noSnap=true：外部已记过快照
+  function addLayer(img, name, w0, h0, fitToCanvas, forceCanvas, aboveFrames, noSnap){
+    if (!noSnap) pushSnap();
     var scale = Math.min(comp.W * 0.9 / w0, comp.H * 0.9 / h0, 1);
     var lx = comp.W / 2 + (layers.length % 5) * 24 - 48;
     var ly = comp.H / 2 + (layers.length % 5) * 24 - 48;
@@ -4159,9 +4701,56 @@
     });
   });
   $('btnCompText').addEventListener('click', function(){
-    var c = exportCanvas(2);                       // 2x 导出文字框（透明背景）
-    addLayer(c, '文字框', c.width, c.height);
-    compMsg('文字框已作为新图层加入画布');
+    var allowTop = $('compTextAllowTop').checked;
+    pushSnap();
+    var made = 0;
+    if (multi.on && multi.frames.length){
+      if (multi.frames[multi.act]) multi.frames[multi.act].st = state();   // 先存回正在编辑的框
+      var items = multi.frames.map(function(f){
+        var extra = (f.st.borderWidth || 0) / 2;
+        return { s: f.st, g: computeGeometry(f.st, extra), fx: f.fx, fy: f.fy };
+      });
+      var sz = multiSize(items);
+      var gs = Math.min(1, comp.W * 0.9 / sz.W, comp.H * 0.9 / sz.H);   // 整组等比适配，保持框间相对位置
+
+      // 联合边框层：用连框专用渲染擦掉重叠区内部线，保留「连框」视觉效果
+      var border = document.createElement('canvas');
+      border.width = Math.max(1, Math.round(sz.W * 2));
+      border.height = Math.max(1, Math.round(sz.H * 2));
+      drawMulti(border.getContext('2d'), items, sz.W, sz.H, 2, true);
+      addLayer(border, '连框轮廓', border.width, border.height, false, true, allowTop, true);
+      var bl = layers[layers.length - 1];
+      bl.scale = gs;
+      bl.x = sz.W / 2 * gs;
+      bl.y = sz.H / 2 * gs;
+      bl.allowTop = allowTop;
+
+      // 每个文字框仍是独立图层，但不再各自描边，避免连框被拆成多个独立框
+      items.forEach(function(it, i){
+        var c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(it.g.W * 2));
+        c.height = Math.max(1, Math.round(it.g.H * 2));
+        draw(c.getContext('2d'), it.s, it.g, 2, true);
+        addLayer(c, '文字框 ' + (i + 1), c.width, c.height, false, true, allowTop, true);
+        var l = layers[layers.length - 1];
+        l.scale = gs;
+        l.x = (it.fx + it.g.W / 2) * gs;
+        l.y = (it.fy + it.g.H / 2) * gs;
+        l.allowTop = allowTop;
+        made++;
+      });
+    } else {
+      var c2 = exportCanvas(2);                    // 2x 导出文字框（透明背景）
+      addLayer(c2, '文字框', c2.width, c2.height, false, true, allowTop, true);
+      var l2 = layers[layers.length - 1];
+      l2.allowTop = allowTop;
+      made = 1;
+    }
+    comp.act = layers.length - 1;
+    syncCompSel();
+    compMsg('已加入 ' + made + ' 个独立文字图层' +
+      (multi.on && multi.frames.length ? ' + 1 个连框轮廓层（重叠处不显示内部线）' : '') +
+      (allowTop ? '（允许置顶）' : ''));
   });
 
   // ---------- 画布交互：拖动 / 缩放 / 旋转 / 裁剪 ----------
@@ -4277,9 +4866,11 @@
       return;
     }
     // 完成画框后：任意框的顶点都可直接拖动调整（命中即自动选中该框，优先于图层与手柄）
+    // 与框体命中一致：嵌套框的顶点也按内层优先，避免点到包在外面的大框
     if (comp.frames.length){
-      for (var fi = 0; fi < comp.frames.length; fi++){
-        var fp2 = comp.frames[fi];
+      var vorder = frameHitOrder();
+      for (var vk = 0; vk < vorder.length; vk++){
+        var fi = vorder[vk].i, fp2 = comp.frames[fi];
         for (var pi = 0; pi < fp2.pts.length; pi++){
           if (dist(p, fp2.pts[pi]) <= 16){
             var changed = comp.actFrame !== fi;
@@ -4308,21 +4899,23 @@
     var idx = hitLayer(p.x, p.y);
     if (idx < 0){
       // 空白处点击：命中漫画框 → 选中并可拖动整框（上传图片的目标框）
-      var fi2 = hitFrame(p);
+      var fi2 = hitCompFrame(p);
       if (fi2 >= 0){
         comp.actFrame = fi2;
         renderFrameList();
         syncFrameBtns();
-        compDrag = { mode: 'frameMove', pts0: comp.frames[fi2].pts.map(function(q){ return { x: q.x, y: q.y }; }),
+        compDrag = { mode: 'frameMove', fi: fi2, pts0: comp.frames[fi2].pts.map(function(q){ return { x: q.x, y: q.y }; }),
                      p0: p, snap: null };
-        compMsg('已选中框 ' + (fi2 + 1) + '：上传图片将只显示在此框内；拖动移动、拖白点改形状');
+        compMsg('已选中框 ' + (fi2 + 1) + '：拖动只移动框，拖白点改形状');
         drawComp();
       }
       return;
     }
     comp.act = idx;
     var f = layers[idx];
-    compDrag = { mode: 'move', ox: f.x, oy: f.y, p0: p, snap: null };
+    var mf = $('compImageMoveFrame').checked ? frameIndexById(f.frameId) : -1;
+    compDrag = { mode: 'move', ox: f.x, oy: f.y, p0: p, snap: null,
+                 frameIdx: mf, framePts0: mf >= 0 ? comp.frames[mf].pts.map(function(q){ return { x: q.x, y: q.y }; }) : null };
     syncCompSel();
   });
   cvC.addEventListener('pointermove', function(e){
@@ -4418,6 +5011,11 @@
       f.x = Math.round(d.ox + p.x - d.p0.x);
       f.y = Math.round(d.oy + p.y - d.p0.y);
       $('lyX').value = f.x; $('lyY').value = f.y;
+      if (d.frameIdx >= 0 && d.framePts0){              // 图带动框：用图层的实际位移量平移绑定框
+        var mdx = f.x - d.ox, mdy = f.y - d.oy;
+        var mf = comp.frames[d.frameIdx];
+        if (mf) mf.pts = d.framePts0.map(function(q){ return { x: q.x + mdx, y: q.y + mdy }; });
+      }
     } else if (d.mode === 'scale'){
       if (!d.snap){ d.snap = snapAll(); }
       var l1 = layers[comp.act];
@@ -4448,7 +5046,8 @@
     } else if (d.mode === 'frameMove'){
       if (!d.snap){ d.snap = snapAll(); }
       var dx = p.x - d.p0.x, dy = p.y - d.p0.y;
-      comp.frames[comp.actFrame].pts = d.pts0.map(function(q){ return { x: q.x + dx, y: q.y + dy }; });
+      var fm = comp.frames[d.fi] || comp.frames[comp.actFrame];
+      if (fm) fm.pts = d.pts0.map(function(q){ return { x: q.x + dx, y: q.y + dy }; });
     }
     drawComp();
   });
@@ -4767,12 +5366,18 @@
     if (cr.kind === 'rect'){
       pushSnap();
       var r = cr.rect;
+      // 裁剪后保持选区在画布上的位置不动：记录选区中心相对旧图层的偏移，旋转/镜像后换算回画布坐标
+      var oldW = l.sw * l.scale, oldH = l.sh * l.scale;
+      var lx = r.x + r.w / 2 - oldW / 2, ly = r.y + r.h / 2 - oldH / 2;
+      if (l.flip) lx = -lx;
+      var ang = l.rot * Math.PI / 180, ca = Math.cos(ang), sa = Math.sin(ang);
+      var dx = lx * ca - ly * sa, dy = lx * sa + ly * ca;
       // 局部显示坐标 → 源图坐标
       l.sx += r.x / l.scale;
       l.sy += r.y / l.scale;
       l.sw = Math.max(4, r.w / l.scale);
       l.sh = Math.max(4, r.h / l.scale);
-      l.x = comp.W / 2; l.y = comp.H / 2;          // 裁剪后居中，方便继续调整
+      l.x += dx; l.y += dy;                        // 保持裁剪区原位，不再跳到画布中心
       cr.rect = { x: 0, y: 0, w: l.sw * l.scale, h: l.sh * l.scale };   // 留在裁剪界面：选区重置为新图层全图
       compMsg('已裁剪：保留 ' + Math.round(l.sw) + '×' + Math.round(l.sh) + ' 源像素，可继续调整（「取消」退出）');
       syncCompSel();
@@ -4812,11 +5417,10 @@
     sctx.drawImage(l.img, l.sx, l.sy, l.sw, l.sh, 0, 0, W, H);
     sctx.globalCompositeOperation = cr.mode === 'keep' ? 'destination-in' : 'destination-out';
     sctx.drawImage(msk, 0, 0);
-    // 裁剪后图层源直接指向新画布，位置居中
+    // 裁剪后图层源直接指向新画布，源尺寸不变 → 保持原位置，不再居中重置
     l.img = src;
     l.sx = 0; l.sy = 0;
     l.sw = W; l.sh = H;
-    l.x = comp.W / 2; l.y = comp.H / 2;
     // 留在裁剪界面：旧路径/选区随图层改写已失效，清空后可继续画下一轮
     cr.polys = []; cr.cur = null; cr.hover = null; cr.acc = null;
     compMsg(cr.mode === 'keep' ? '已保留选区内区域，其余已去除，可继续画（「取消」退出）' : '已去除选区内区域，可继续画（「取消」退出）');
@@ -4841,6 +5445,36 @@
       ctx.lineWidth = 1.5;
       ctx.stroke();
     }
+    // 选区外变灰：与矩形裁剪一致，切换裁剪方式后依然能看清未选区域
+    (function(){
+      var dim = document.createElement('canvas');
+      dim.width = comp.W; dim.height = comp.H;
+      var dc = dim.getContext('2d');
+      dc.fillStyle = 'rgba(17,24,39,0.55)';
+      dc.fillRect(0, 0, comp.W, comp.H);
+      dc.globalCompositeOperation = 'destination-out';
+      var plist = (ls.polys || []).filter(function(pl){ return pl.length >= 2; });
+      if (ls.cur && ls.cur.length >= 2) plist.push(ls.cur);
+      if (plist.length){
+        dc.beginPath();
+        plist.forEach(function(pl){
+          dc.moveTo(pl[0].x, pl[0].y);
+          for (var i = 1; i < pl.length; i++) dc.lineTo(pl[i].x, pl[i].y);
+          dc.closePath();
+        });
+        dc.fill();
+      }
+      if (ls.acc){
+        var aw = l.sw * l.scale, ah = l.sh * l.scale, aa = l.rot * Math.PI / 180;
+        dc.save();
+        dc.translate(l.x, l.y);
+        dc.rotate(aa);
+        if (l.flip) dc.scale(-1, 1);
+        dc.drawImage(ls.acc, -aw / 2, -ah / 2, aw, ah);
+        dc.restore();
+      }
+      ctx.drawImage(dim, 0, 0);
+    })();
     ctx.save();
     if (ls.acc){
       // 魔术棒累积选区：与图层同变换叠加显示（半透明）
@@ -5019,17 +5653,18 @@
   function gradStr(){                              // 渐变底色字符串（grad:色1:色2:方向）
       return 'grad:' + $('compGrad1').value + ':' + $('compGrad2').value + ':' + $('compGradDir').value;
   }
-  var SPEED_DEFAULT = 'speed:radial:#000000:100:14:2:0:12345:0:0:';
+  var SPEED_DEFAULT = 'speed:radial:#000000:100:14:2:0:12345:0:0::bg';
   function speedStr(prefix){                       // 速度线参数串（随底色/框底色一起进快照与模板）
     return 'speed:' + $(prefix + 'Mode').value + ':' + ($(prefix + 'Color').value || '#000000') + ':' +
       $(prefix + 'Opacity').value + ':' + $(prefix + 'Gap').value + ':' + $(prefix + 'Width').value + ':' +
       $(prefix + 'Angle').value + ':' + ($(prefix + 'Seed').value || 12345) + ':' + $(prefix + 'Fade').value +
-      ':' + ($(prefix + 'Inward').checked ? '1' : '0') + ':' + ($(prefix + 'Arcs').value || '').replace(/[:\s]/g, '');
+      ':' + ($(prefix + 'Inward').checked ? '1' : '0') + ':' + ($(prefix + 'Arcs').value || '').replace(/[:\s]/g, '') +
+      ':' + ($(prefix + 'Layer').value || 'bg');
   }
   function syncSpeedUI(prefix, str){               // 从参数串回填整套控件（切页/撤销/选框时调用）
     var p = speedParams(str);
     $(prefix + 'Seed').value = p.seed;
-    ['Mode', 'Color', 'Opacity', 'Gap', 'Width', 'Angle', 'Fade', 'Inward', 'Arcs'].forEach(function(k){
+    ['Mode', 'Color', 'Opacity', 'Gap', 'Width', 'Angle', 'Fade', 'Inward', 'Arcs', 'Layer'].forEach(function(k){
       var el = $(prefix + k);
       if (k === 'Inward') el.checked = p.inward;
       else el.value = p[k.toLowerCase()];
@@ -5038,7 +5673,7 @@
   }
   function bindSpeedUI(prefix, apply){
     var snap0 = null;
-    ['Mode', 'Color', 'Opacity', 'Gap', 'Width', 'Angle', 'Fade', 'Inward', 'Arcs'].forEach(function(k){
+    ['Mode', 'Color', 'Opacity', 'Gap', 'Width', 'Angle', 'Fade', 'Inward', 'Arcs', 'Layer'].forEach(function(k){
       ['input', 'change'].forEach(function(ev){
         $(prefix + k).addEventListener(ev, function(){
           if (ev === 'input'){ if (!snap0) snap0 = snapAll(); apply(speedStr(prefix)); }
@@ -5058,6 +5693,7 @@
     $('compBgColor').style.display = v == 'custom' ? '' : 'none';
     var gr = document.getElementById('compGradRow');
     if (gr) gr.style.display = v == 'gradient' ? '' : 'none';
+    syncRecentVisibility();
   }
   function syncSpeedBox(){ $('compSpeedBox').style.display = $('compSpeedOn').checked ? '' : 'none'; }
   $('compBg').addEventListener('change', function(){
@@ -5142,6 +5778,7 @@
       frameSpeedRows(!!f.speedBg);
       if (f.speedBg) syncSpeedUI('frameSpeed', f.speedBg);
     }
+    syncRecentVisibility();
   }
   function renderFrameList(){
     var box = $('frameList');
@@ -5401,6 +6038,7 @@
   function frameSpeedRows(show){                    // 速度线开关行随选中框显隐，参数区随开关显隐
     $('frameSpeedOnRow').style.display = (comp.mode !== 'frame' && comp.actFrame >= 0 && comp.frames[comp.actFrame]) ? '' : 'none';
     $('frameSpeedBox').style.display = show ? '' : 'none';
+    syncRecentVisibility();
   }
   function frameBgApply(){                          // 把控件当前值应用到选中框（自动启用）
     var f = comp.frames[comp.actFrame];
@@ -5418,6 +6056,7 @@
   });
   $('frameBgGrad').addEventListener('change', function(){
     $('frameBgGradRow').style.display = this.checked ? '' : 'none';
+    syncRecentVisibility();
     if (comp.actFrame < 0 || !comp.frames[comp.actFrame]) return;
     pushSnap();
     frameBgApply();                                 // 勾/去渐变立即重涂（保持启用状态）
@@ -5453,6 +6092,7 @@
     f.fill = this.value;
     f._ac = null;                                   // 相近色缓存失效，随图层重新计算
     $('frameFillColor').style.display = this.value === 'color' ? '' : 'none';
+    syncRecentVisibility();
     drawComp();
     compMsg('缺口填充：' + this.options[this.selectedIndex].text);
   });
@@ -5532,43 +6172,79 @@
     }
   });
 
-  // ---------- 最近使用颜色：全局最近 8 色，各取色器下方一键复用（本地持久化） ----------
-  // 统一保存时机：关闭原生调色板（change 事件）时记入最近颜色，拖动过程不记中间色
-  var RECENT_KEY = 'btg.recentColors', RECENT_MAX = 8;
-  function getRecent(){
-    try { return JSON.parse(localStorage.getItem(RECENT_KEY)) || []; } catch (e) { return []; }
+  // ---------- 最近使用颜色：每个取色器各自最近 8 色，互不同步（本地持久化） ----------
+  // 统一保存时机：关闭原生调色板（change 事件）时记入该取色器的最近颜色，拖动过程不记中间色
+  var RECENT_KEY = 'btg.recentColors', RECENT_PREFIX = 'btg.recentColors.', RECENT_MAX = 8;
+  var RECENT_LABELS = {                                  // 同一行成对取色器的最近色板需要标明序号
+    strokeColor1: '第一渐变色', strokeColor2: '第二渐变色',
+    compGrad1: '第一渐变色', compGrad2: '第二渐变色'
+  };
+  function recentKey(id){ return RECENT_PREFIX + id; }
+  function cleanRecent(list){
+    if (!Array.isArray(list)) return [];
+    return list.filter(function(c){ return /^#[0-9a-fA-F]{6}$/.test(c || ''); }).slice(0, RECENT_MAX);
   }
-  function renderRecents(){
-    var list = getRecent();
+  function getRecent(id){
+    if (!id) return [];
+    try {
+      var raw = localStorage.getItem(recentKey(id));
+      if (raw !== null) return cleanRecent(JSON.parse(raw));
+      // 仅首次读取时用旧版全局列表做初始值，之后该取色器只读写自己的列表
+      return cleanRecent(JSON.parse(localStorage.getItem(RECENT_KEY)) || []);
+    } catch (e) { return []; }
+  }
+  function syncRecentVisibility(){
     document.querySelectorAll('.recent-swatches').forEach(function(box){
+      var inp = box._for, visible = !!inp;
+      if (visible){
+        var p = inp;
+        while (p && p !== document.body){             // 取色器自身或任意祖先被隐藏时，色板一起隐藏
+          if (p.style && p.style.display === 'none'){ visible = false; break; }
+          p = p.parentElement;
+        }
+        if (visible && inp.style && inp.style.display === 'none') visible = false;
+      }
+      box.style.display = visible ? '' : 'none';
+    });
+  }
+  function renderRecents(onlyId){
+    document.querySelectorAll('.recent-swatches').forEach(function(box){
+      var inp = box._for, id = inp && inp.id;
+      if (onlyId && id !== onlyId) return;
+      var list = getRecent(id);
       box.innerHTML = '';
-      var inp = box._for, row = inp ? inp.closest('.row') : null;   // 取色器与所在行都可见才显示色板（无框/非自定义模式不留空色板）
-      box.style.display = (inp && inp.style.display !== 'none' && (!row || row.style.display !== 'none')) ? '' : 'none';
       box.classList.toggle('has', list.length > 0);
+      if (list.length && RECENT_LABELS[id]){
+        var lb = document.createElement('span');
+        lb.className = 'recent-label';
+        lb.textContent = RECENT_LABELS[id];
+        box.appendChild(lb);
+      }
       list.forEach(function(c){
         var b = document.createElement('button');
         b.type = 'button'; b.className = 'swatch';
         b.style.background = c; b.title = c;
         b.addEventListener('click', function(){
-          var inp = box._for;
-          if (!inp) return;
-          inp.value = c;
-          inp.dispatchEvent(new Event('input', { bubbles: true }));
-          inp.dispatchEvent(new Event('change', { bubbles: true }));
+          var target = box._for;
+          if (!target) return;
+          target.value = c;
+          target.dispatchEvent(new Event('input', { bubbles: true }));
+          target.dispatchEvent(new Event('change', { bubbles: true }));
         });
         box.appendChild(b);
       });
     });
+    syncRecentVisibility();
   }
-  function pushRecent(hex){
-    if (!/^#[0-9a-fA-F]{6}$/.test(hex || '')) return;
-    var list = getRecent().filter(function(c){ return c.toLowerCase() !== hex.toLowerCase(); });
+  function pushRecent(id, hex){
+    if (!id || !/^#[0-9a-fA-F]{6}$/.test(hex || '')) return;
+    var list = getRecent(id).filter(function(c){ return c.toLowerCase() !== hex.toLowerCase(); });
     list.unshift(hex);
     if (list.length > RECENT_MAX) list.length = RECENT_MAX;
-    try { localStorage.setItem(RECENT_KEY, JSON.stringify(list)); } catch (e) {}
-    renderRecents();
+    try { localStorage.setItem(recentKey(id), JSON.stringify(list)); } catch (e) {}
+    renderRecents(id);
   }
-  ['color','color2','shadowColor','textStrokeColor','bgColor','borderColor','compBgColor','compGrad1','compGrad2','compSpeedColor','frameLineColor','frameFillColor','frameBgColor','frameBgColor2','frameSpeedColor'].forEach(function(id){
+  ['color','color2','shadowColor','textStrokeColor','strokeColor1','strokeColor2','bgColor','borderColor','compBgColor','compGrad1','compGrad2','compSpeedColor','frameLineColor','frameFillColor','frameBgColor','frameBgColor2','frameSpeedColor'].forEach(function(id){
     var inp = document.getElementById(id);
     if (!inp) return;
     var box = document.createElement('div');
@@ -5576,11 +6252,33 @@
     box.id = 'recent_' + id;
     box._for = inp;
     var row = inp.closest('.row') || inp.parentElement;
-    row.insertAdjacentElement('afterend', box);
-    inp.addEventListener('change', function(){ pushRecent(this.value); });   // 关闭调色板时才记入
+    var anchor = row;
+    while (anchor.nextElementSibling && anchor.nextElementSibling.classList &&
+           anchor.nextElementSibling.classList.contains('recent-swatches')){
+      anchor = anchor.nextElementSibling;          // 同一行的多个取色器按控件顺序排列色板
+    }
+    anchor.insertAdjacentElement('afterend', box);
+    inp.addEventListener('change', function(){ pushRecent(this.id, this.value); });   // 关闭调色板时只记入该取色器自己的列表
   });
   renderRecents();
   syncBgPicker();                          // 容器就绪后重新同步底色色板显隐
+
+  // 文字框 / 合成页任意控件变化都纳入自动保存（文件选择本身除外，等图片真正加入后再存）
+  ['input', 'change'].forEach(function(ev){
+    document.addEventListener(ev, function(e){
+      var id = e.target && e.target.id;
+      if (id !== 'compFile' && id !== 'fontFile') scheduleSave();
+    });
+  });
+  function flushSave(){
+    if (saveTimer){ clearTimeout(saveTimer); saveTimer = null; }
+    persistNow();
+  }
+  window.addEventListener('pagehide', flushSave);
+  document.addEventListener('visibilitychange', function(){
+    if (document.visibilityState === 'hidden') flushSave();
+  });
+  restoreProject();                        // 启动时恢复上次自动保存的制作记录
 })();
 </script>
 </body>
