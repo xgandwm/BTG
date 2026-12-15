@@ -577,6 +577,181 @@
       </div>
     </div>
 
+    <div class="group" id="fxGroup">
+      <div class="gt">静态特效字 <span id="fxCount" style="font-size:11px;color:var(--ink-2);font-weight:400">最多叠加 2 种</span></div>
+      <div class="row">
+        <label class="chk" style="flex:1"><input type="checkbox" id="fxNoise"> 噪声破碎</label>
+      </div>
+      <div id="fxNoiseBox" style="display:none">
+        <div class="row">
+          <label>破碎强度</label>
+          <input type="range" id="fxNoiseScale" min="5" max="60" step="1" value="30" style="flex:1">
+          <span class="val" id="fxNoiseScaleVal">30</span>
+        </div>
+        <div class="row">
+          <label>噪声频率X</label>
+          <input type="range" id="fxNoiseFreqX" min="0.01" max="0.2" step="0.001" value="0.03" style="flex:1">
+          <span class="val" id="fxNoiseFreqXVal">0.030</span>
+        </div>
+        <div class="row">
+          <label>噪声频率Y</label>
+          <input type="range" id="fxNoiseFreqY" min="0.01" max="0.2" step="0.001" value="0.08" style="flex:1">
+          <span class="val" id="fxNoiseFreqYVal">0.080</span>
+        </div>
+        <div class="row">
+          <label>随机种子</label>
+          <input type="range" id="fxNoiseSeed" min="1" max="20" step="1" value="7" style="flex:1">
+          <span class="val" id="fxNoiseSeedVal">7</span>
+        </div>
+      </div>
+
+      <div class="row">
+        <label class="chk" style="flex:1"><input type="checkbox" id="fxCrack"> 裂隙分割</label>
+      </div>
+      <div id="fxCrackBox" style="display:none">
+        <div class="row">
+          <label>每条平行</label>
+          <select id="fxCrackDir" style="flex:1" title="平行：所有裂线同角度；各自随机：每条裂线使用不同的随机角度">
+            <option value="same" selected>平行</option>
+            <option value="random">各自随机</option>
+          </select>
+        </div>
+        <div class="row">
+          <label>方向角度</label>
+          <input type="range" id="fxCrackAngle" min="-90" max="90" step="1" value="0" style="flex:1" title="以竖向为 0°；平行模式直接生效，各自随机模式作为随机基准角度">
+          <span class="val" id="fxCrackAngleVal">0°</span>
+        </div>
+        <div class="row">
+          <label>裂线间隔</label>
+          <input type="range" id="fxCrackSpacing" min="0.4" max="2" step="0.1" value="1" style="flex:1" title="裂线在垂直于方向上的间距倍率，1.0 为均匀铺满画布">
+          <span class="val" id="fxCrackSpacingVal">1.0x</span>
+        </div>
+        <div class="row">
+          <label>裂线形态</label>
+          <select id="fxCrackShape" style="flex:1">
+            <option value="jag" selected>直线锯齿</option>
+            <option value="curve">曲线</option>
+          </select>
+        </div>
+        <div class="row">
+          <label>裂隙数</label>
+          <input type="range" id="fxCrackCount" min="2" max="12" step="1" value="5" style="flex:1">
+          <span class="val" id="fxCrackCountVal">5</span>
+        </div>
+        <div class="row">
+          <label>锯齿幅度</label>
+          <input type="range" id="fxCrackJag" min="1" max="20" step="1" value="8" style="flex:1">
+          <span class="val" id="fxCrackJagVal">8</span>
+        </div>
+        <div class="row">
+          <label>裂隙宽度</label>
+          <input type="range" id="fxCrackGap" min="0.5" max="6" step="0.5" value="2" style="flex:1">
+          <span class="val" id="fxCrackGapVal">2.0</span>
+        </div>
+        <div class="row">
+          <label>错位距离</label>
+          <input type="range" id="fxCrackOffset" min="0" max="30" step="1" value="6" style="flex:1">
+          <span class="val" id="fxCrackOffsetVal">6</span>
+        </div>
+        <div class="row">
+          <label>分割线颜色</label>
+          <input type="color" id="fxCrackColor" value="#111111">
+        </div>
+        <div class="row">
+          <label>随机样式</label>
+          <input type="hidden" id="fxCrackSeed" value="1">
+          <span class="val" id="fxCrackSeedVal" style="flex:1">#1</span>
+          <button type="button" id="btnCrackRandom">重新随机</button>
+        </div>
+      </div>
+
+      <div class="row">
+        <label class="chk" style="flex:1"><input type="checkbox" id="fxImpact"> 多层描边冲击</label>
+      </div>
+      <div id="fxImpactBox" style="display:none">
+        <div class="row">
+          <label>层数</label>
+          <input type="range" id="fxImpactLayers" min="2" max="10" step="1" value="5" style="flex:1">
+          <span class="val" id="fxImpactLayersVal">5</span>
+        </div>
+        <div class="row">
+          <label>描边宽度</label>
+          <input type="range" id="fxImpactStroke" min="0.5" max="5" step="0.1" value="1.6" style="flex:1">
+          <span class="val" id="fxImpactStrokeVal">1.6</span>
+        </div>
+        <div class="row">
+          <label>透明度衰减</label>
+          <input type="range" id="fxImpactDecay" min="0.1" max="0.6" step="0.01" value="0.25" style="flex:1">
+          <span class="val" id="fxImpactDecayVal">0.25</span>
+        </div>
+        <div class="row">
+          <label>冲击色</label>
+          <input type="color" id="fxImpactColorFrom" value="#ffffff">
+          <span style="flex:none">→</span>
+          <input type="color" id="fxImpactColorTo" value="#e11d48">
+        </div>
+      </div>
+
+      <div class="row">
+        <label class="chk" style="flex:1"><input type="checkbox" id="fxChip"> 掉漆磨损</label>
+      </div>
+      <div id="fxChipBox" style="display:none">
+        <div class="row">
+          <label>磨损阈值</label>
+          <input type="range" id="fxChipThreshold" min="1" max="15" step="1" value="5" style="flex:1">
+          <span class="val" id="fxChipThresholdVal">5</span>
+        </div>
+        <div class="row">
+          <label>磨损密度</label>
+          <input type="range" id="fxChipDensity" min="0.2" max="2" step="0.1" value="0.9" style="flex:1">
+          <span class="val" id="fxChipDensityVal">0.9</span>
+        </div>
+      </div>
+
+      <div class="row">
+        <label class="chk" style="flex:1"><input type="checkbox" id="fxBurr"> 描边毛刺</label>
+      </div>
+      <div id="fxBurrBox" style="display:none">
+        <div class="row">
+          <label>方向模式</label>
+          <select id="fxBurrDirMode" style="flex:1" title="相对外法线：角度以外轮廓向外的方向为 0°；画布角度：0° 向右、90° 向下">
+            <option value="normal" selected>相对外法线</option>
+            <option value="fixed">画布角度</option>
+          </select>
+        </div>
+        <div class="row">
+          <label>起始角度</label>
+          <input type="number" id="fxBurrAngleMin" min="0" max="360" step="1" value="330" style="flex:1" title="画布角度：0° 向右、90° 向下；相对外法线模式下 330° 相当于 -30°">
+          <span class="val" style="flex:none">°</span>
+        </div>
+        <div class="row">
+          <label>结束角度</label>
+          <input type="number" id="fxBurrAngleMax" min="0" max="360" step="1" value="30" style="flex:1" title="结束角小于起始角时表示跨过 0°，例如 330°~30° 表示 ±30°">
+          <span class="val" style="flex:none">°</span>
+          <button type="button" id="btnBurrAngleReset" title="恢复为 330° ~ 30°">重置</button>
+        </div>
+        <div class="row">
+          <label>毛刺长度</label>
+          <input type="range" id="fxBurrLength" min="2" max="150" step="1" value="12" style="flex:1">
+          <span class="val" id="fxBurrLengthVal">12</span>
+        </div>
+        <div class="row">
+          <label>毛刺密度</label>
+          <input type="range" id="fxBurrDensity" min="1" max="30" step="1" value="10" style="flex:1">
+          <span class="val" id="fxBurrDensityVal">10%</span>
+        </div>
+        <div class="row">
+          <label>毛刺粗细</label>
+          <input type="range" id="fxBurrThick" min="0.5" max="3" step="0.1" value="1" style="flex:1">
+          <span class="val" id="fxBurrThickVal">1.0</span>
+        </div>
+        <div class="row">
+          <label>毛刺颜色</label>
+          <input type="color" id="fxBurrColor" value="#ffffff">
+        </div>
+      </div>
+    </div>
+
     <div class="group">
       <div class="gt">排版</div>
       <div class="row">
@@ -751,6 +926,92 @@
         </div>
       </div>
       <div class="hint">0°=右，90°=下，180°=左，270°=上；尾巴根部与边框连通。</div>
+    </div>
+
+    <div class="group">
+      <div class="gt">单侧冲击锯齿</div>
+      <div class="row">
+        <label class="chk" style="flex:1"><input type="checkbox" id="shockOn"> 显示冲击锯齿</label>
+      </div>
+      <div id="shockBox" style="display:none">
+        <div class="row">
+          <label>方向</label>
+          <select id="shockSide" style="flex:1">
+            <option value="right" selected>向右侧伸刺</option>
+            <option value="left">向左侧伸刺</option>
+          </select>
+        </div>
+        <div class="row">
+          <label>倾斜</label>
+          <input type="range" id="shockTilt" min="-45" max="45" step="1" value="0" style="flex:1">
+          <span class="val" id="shockTiltVal">0°</span>
+        </div>
+        <div class="row">
+          <label>尖刺数量</label>
+          <input type="range" id="shockCount" min="3" max="30" step="1" value="12" style="flex:1">
+          <span class="val" id="shockCountVal">12</span>
+        </div>
+        <div class="row">
+          <label>最大长度</label>
+          <input type="range" id="shockMaxLen" min="20" max="300" step="1" value="120" style="flex:1">
+          <span class="val" id="shockMaxLenVal">120</span>
+        </div>
+        <div class="row">
+          <label>长短偏态</label>
+          <input type="range" id="shockSkew" min="0" max="100" step="1" value="70" style="flex:1">
+          <span class="val" id="shockSkewVal">70%</span>
+        </div>
+        <div class="row">
+          <label>轮廓锯齿</label>
+          <input type="range" id="shockJag" min="0" max="40" step="1" value="12" style="flex:1">
+          <span class="val" id="shockJagVal">12</span>
+        </div>
+        <div class="row">
+          <label>内凹程度</label>
+          <input type="range" id="shockConcave" min="0" max="100" step="1" value="30" style="flex:1">
+          <span class="val" id="shockConcaveVal">30%</span>
+        </div>
+        <div class="row">
+          <label>大刺小刺分布</label>
+          <input type="range" id="shockBarbDist" min="0" max="100" step="1" value="100" style="flex:1">
+          <span class="val" id="shockBarbDistVal">100%</span>
+        </div>
+        <div class="row">
+          <label>大刺小刺长度</label>
+          <input type="range" id="shockBarbLen" min="10" max="98" step="1" value="92" style="flex:1">
+          <span class="val" id="shockBarbLenVal">92%</span>
+        </div>
+        <div class="row">
+          <label>大刺小刺宽度</label>
+          <input type="range" id="shockBarbWidth" min="30" max="160" step="1" value="100" style="flex:1">
+          <span class="val" id="shockBarbWidthVal">100%</span>
+        </div>
+        <div class="row">
+          <label>线条粗细</label>
+          <input type="range" id="shockLineWidth" min="0.5" max="12" step="0.5" value="3" style="flex:1">
+          <span class="val" id="shockLineWidthVal">3.0</span>
+        </div>
+        <div class="row">
+          <label>线条颜色</label>
+          <input type="color" id="shockLineColor" value="#111111">
+        </div>
+        <div class="row">
+          <label>填充颜色</label>
+          <input type="color" id="shockFillColor" value="#ffffff">
+        </div>
+        <div class="row">
+          <label>墨线粗糙</label>
+          <input type="range" id="shockRough" min="0" max="100" step="1" value="30" style="flex:1">
+          <span class="val" id="shockRoughVal">30%</span>
+        </div>
+        <div class="row">
+          <label>随机样式</label>
+          <input type="hidden" id="shockSeed" value="1">
+          <span class="val" id="shockSeedVal" style="flex:1">#1</span>
+          <button type="button" id="btnShockRandom" class="ghost">随机一下</button>
+        </div>
+        <div class="hint">开放线条，不闭合；尖刺两侧为内凹曲线，内凹程度与线条粗细可调，末端依次相连成锯齿边。刺根锚定在同一起始基线上，起止对齐、最低谷不越过起始位置，凹陷不填充。尖刺分为大、中、小三级：大刺最宽并带 9~12 根极长小刺，默认按分层均匀分布：小刺在主刺宽度区间内均匀排布，长度与末端在长度区间内均匀分层且不超过主刺尖端，并另有 2~3 根小刺更靠近主刺尖端；可调「大刺小刺分布」「大刺小刺长度」与「大刺小刺宽度」；中刺带 1~3 根较长小刺；独立小刺更细窄。小刺沿主刺内凹曲线分布使两侧呈山形，所有端点与曲线控制点均不超出所属尖刺的最高/最低边界。固定种子可复现。</div>
+      </div>
     </div>
 
     <div class="group">
@@ -1284,6 +1545,39 @@
       strokeColor2: str('strokeColor2'),
       strokeDir: str('strokeDir'),
       strokeGradAmt: num('strokeGradAmt'),
+      fxNoise: chk('fxNoise'),
+      fxNoiseScale: num('fxNoiseScale'),
+      fxNoiseFreqX: num('fxNoiseFreqX'),
+      fxNoiseFreqY: num('fxNoiseFreqY'),
+      fxNoiseSeed: num('fxNoiseSeed'),
+      fxCrack: chk('fxCrack'),
+      fxCrackDir: str('fxCrackDir'),
+      fxCrackAngle: num('fxCrackAngle'),
+      fxCrackSpacing: num('fxCrackSpacing'),
+      fxCrackShape: str('fxCrackShape'),
+      fxCrackCount: num('fxCrackCount'),
+      fxCrackJag: num('fxCrackJag'),
+      fxCrackGap: num('fxCrackGap'),
+      fxCrackOffset: num('fxCrackOffset'),
+      fxCrackColor: str('fxCrackColor'),
+      fxCrackSeed: num('fxCrackSeed'),
+      fxImpact: chk('fxImpact'),
+      fxImpactLayers: num('fxImpactLayers'),
+      fxImpactStroke: num('fxImpactStroke'),
+      fxImpactDecay: num('fxImpactDecay'),
+      fxImpactColorFrom: str('fxImpactColorFrom'),
+      fxImpactColorTo: str('fxImpactColorTo'),
+      fxChip: chk('fxChip'),
+      fxChipThreshold: num('fxChipThreshold'),
+      fxChipDensity: num('fxChipDensity'),
+      fxBurr: chk('fxBurr'),
+      fxBurrDirMode: str('fxBurrDirMode'),
+      fxBurrAngleMin: num('fxBurrAngleMin'),
+      fxBurrAngleMax: num('fxBurrAngleMax'),
+      fxBurrLength: num('fxBurrLength'),
+      fxBurrDensity: num('fxBurrDensity'),
+      fxBurrThick: num('fxBurrThick'),
+      fxBurrColor: str('fxBurrColor'),
       alignH: str('alignH'),
       alignV: str('alignV'),
       lineHeight: num('lineHeight'),
@@ -1309,7 +1603,23 @@
       tailLen: num('tailLen'),
       tailWidth: num('tailWidth'),
       tailShape: str('tailShape'),
-      tailCurl: num('tailCurl') / 100
+      tailCurl: num('tailCurl') / 100,
+      shockOn: chk('shockOn'),
+      shockSide: str('shockSide'),
+      shockTilt: num('shockTilt'),
+      shockCount: num('shockCount'),
+      shockMaxLen: num('shockMaxLen'),
+      shockSkew: num('shockSkew'),
+      shockJag: num('shockJag'),
+      shockConcave: num('shockConcave'),
+      shockBarbDist: num('shockBarbDist'),
+      shockBarbLen: num('shockBarbLen'),
+      shockBarbWidth: num('shockBarbWidth'),
+      shockRough: num('shockRough'),
+      shockLineColor: str('shockLineColor'),
+      shockFillColor: str('shockFillColor'),
+      shockLineWidth: num('shockLineWidth'),
+      shockSeed: num('shockSeed')
     };
   }
 
@@ -2132,6 +2442,253 @@
     return '#' + h2(A[0] + (B[0] - A[0]) * t) + h2(A[1] + (B[1] - A[1]) * t) + h2(A[2] + (B[2] - A[2]) * t);
   }
 
+  // 单侧冲击锯齿：尖刺末端依次相连形成锯齿轮廓，无独立脊线，固定种子可复现
+  function drawShockSpikes(ctx, s, g){
+    if (!s.shockOn) return;
+    var box = g.box, cx = box.x + box.w / 2, cy = box.y + box.h / 2;
+    var side = s.shockSide === 'left' ? -1 : 1;
+    var tilt = fxClamp(s.shockTilt, -45, 45, 0) * Math.PI / 180;
+    var count = Math.round(fxClamp(s.shockCount, 3, 30, 12));
+    var maxLen = fxClamp(s.shockMaxLen, 20, 300, 120);
+    var skew = fxClamp(s.shockSkew, 0, 100, 70) / 100;
+    var jag = fxClamp(s.shockJag, 0, 40, 12);
+    var concave = fxClamp(s.shockConcave, 0, 100, 30) / 100;
+    var barbDist = fxClamp(s.shockBarbDist, 0, 100, 100) / 100;   // 大刺小刺分布：1=均匀分层，0=随机
+    var barbLen = fxClamp(s.shockBarbLen, 10, 98, 92) / 100;     // 大刺小刺长度：末端最远可达主刺长度的比例
+    var barbWidth = fxClamp(s.shockBarbWidth, 30, 160, 100) / 100; // 大刺小刺宽度：每根小刺根部在刺边上的宽窄
+    var lineW = fxClamp(s.shockLineWidth, 0.5, 12, 3);
+    var rough = fxClamp(s.shockRough, 0, 100, 30) / 100;
+    var rnd = mulberry32(Math.round(fxClamp(s.shockSeed, 1, 10000, 1)));
+    var spanH = Math.max(box.h * 0.9, maxLen * 1.6);
+
+    var baseX = -side * jag * .6;                  // 所有刺根锚定在同一条基线，起止对齐
+    var longIdx = [], nLong = rnd() < .5 ? 1 : 2;
+    while (longIdx.length < nLong){
+      var li = Math.floor(rnd() * count);
+      if (longIdx.indexOf(li) < 0) longIdx.push(li);
+    }
+    var nMedMax = Math.min(4, Math.max(0, count - longIdx.length - 1));
+    var nMed = nMedMax <= 0 ? 0 : Math.min(nMedMax, 2 + Math.floor(rnd() * 3));
+    var medIdx = [];
+    while (medIdx.length < nMed){
+      var mi = Math.floor(rnd() * count);
+      if (longIdx.indexOf(mi) < 0 && medIdx.indexOf(mi) < 0) medIdx.push(mi);
+    }
+    var spikes = [], totalW = 0, i;
+    for (i = 0; i < count; i++){
+      var isBig = longIdx.indexOf(i) >= 0;
+      var isMedium = medIdx.indexOf(i) >= 0;
+      var factor;
+      if (isBig) factor = .82 + rnd() * .18;       // 大刺
+      else if (isMedium) factor = .42 + rnd() * .22; // 中刺
+      else factor = Math.min(.34, Math.pow(rnd(), 1 + skew * 4)); // 小刺普遍较短
+      var L = maxLen * (.06 + .94 * factor);
+      var baseW = L * (isBig ? (.09 + rnd() * .06) : isMedium ? (.05 + rnd() * .04) : (.005 + rnd() * .025));
+      var bend = (rnd() - .5) * L * (.12 + rough * .3);
+      var wob = (rnd() - .5) * rough * 5;
+      var outX = jag * (.6 + rnd() * .35);
+      var weight = .35 + .65 * (L / maxLen);       // 越长根部区间越宽
+      if (isBig) weight *= 3;                      // 大刺最宽，容得下大量小刺
+      else if (isMedium) weight *= 1.6;            // 中刺次宽，容得下少量小刺
+      else weight *= .65;                          // 独立小刺更细窄
+      spikes.push({ L: L, baseW: baseW, bend: bend, wob: wob, outX: outX,
+                    isBig: isBig, isMedium: isMedium, weight: weight });
+      totalW += weight;
+    }
+    var roots = [], acc = 0;
+    var rootDip = Math.max(.6, jag * .24);         // 相邻刺之间的凹谷略微内凹到底面以下
+    for (i = 0; i <= count; i++){
+      var rx = baseX;
+      if (i > 0 && i < count) rx = baseX - side * rootDip;
+      roots.push({ x: rx, y: -spanH / 2 + spanH * acc / totalW });
+      if (i < count) acc += spikes[i].weight;
+    }
+    function addSubs(sp, dirY, n, fMin, fMax, minFrac, maxFrac){
+      var root = dirY < 0 ? sp.rootIn : sp.rootOut;
+      var arr = [];
+      var pad = (sp.rootOut.y - sp.rootIn.y) * .02;   // 分叉小刺不越过最高/最低边界
+      // 小刺沿主刺的内凹边分布，使大刺两侧整体呈内凹山形曲线
+      var ctrlX = (root.x + sp.tip.x) / 2 - side * sp.L * concave;
+      if (side * (ctrlX - baseX) < 0) ctrlX = baseX;
+      var ctrlY = (root.y + sp.tip.y) / 2;
+      var spanY = Math.abs(sp.tip.y - root.y);
+      for (var q = 0; q < n; q++){
+        var t = n === 1 ? .5 : (q + .5) / n;
+        var f = fMin + (fMax - fMin) * t + (rnd() - .5) * .025;
+        var out = sp.L * (minFrac + rnd() * (maxFrac - minFrac));
+        var inv = 1 - f;
+        var bx = inv * inv * root.x + 2 * inv * f * ctrlX + f * f * sp.tip.x;
+        var by = inv * inv * root.y + 2 * inv * f * ctrlY + f * f * sp.tip.y;
+        // 向主刺中轴方向额外内凹，让小刺端点的包络线整体呈更深的凹陷弧
+        var sag = Math.min(concave * sp.L * .45 * 4 * f * (1 - f), inv * spanY * .76);
+        by -= dirY * sag;
+        var ty = by + dirY * out * (.10 + rnd() * .14);
+        ty = Math.max(sp.rootIn.y + pad, Math.min(sp.rootOut.y - pad, ty));
+        arr.push({ x: bx + side * out * .9, y: ty });
+      }
+      return arr;
+    }
+    function addLongBarbs(sp, dirY, n, nearN){
+      var root = dirY < 0 ? sp.rootIn : sp.rootOut;
+      var band = sp.rootOut.y - sp.rootIn.y;
+      var pad = band * .03;
+      var midY = (sp.rootIn.y + sp.rootOut.y) / 2;
+      var jitter = 1 - barbDist;                     // 1=均匀分层，随机扰动幅度随参数降低
+      function curvePt(f){
+        var ctrlX = (root.x + sp.tip.x) / 2 - side * sp.L * concave;
+        if (side * (ctrlX - baseX) < 0) ctrlX = baseX;
+        var ctrlY = (root.y + sp.tip.y) / 2;
+        var inv = 1 - f;
+        var x = inv * inv * root.x + 2 * inv * f * ctrlX + f * f * sp.tip.x;
+        var y = inv * inv * root.y + 2 * inv * f * ctrlY + f * f * sp.tip.y;
+        y = Math.max(sp.rootIn.y + pad, Math.min(sp.rootOut.y - pad, y));
+        return { x: x, y: y };
+      }
+      // 凹谷沿主刺边线均匀分布，相邻凹谷之间夹一根小刺；小刺宽度由根部间距控制
+      var m = n, fStart = .05, maxF = .78;
+      var step = (.62 - fStart) / n * barbWidth;
+      if (fStart + step * m > maxF) step = (maxF - fStart) / m;
+      nearN = Math.min(nearN, m);
+      var nNormal = m - nearN;
+      var vf = [];
+      for (var q = 0; q <= m; q++){
+        var f = fStart + step * q;
+        if (q > 0 && q < m && jitter > 0)
+          f += (rnd() - .5) * jitter * step * .7;
+        vf.push(f);
+      }
+      for (var q = 1; q < m; q++){                 // 扰动后保持严格递增，避免小刺顺序错乱
+        var lo = vf[q - 1] + step * .12;
+        var hi = vf[q + 1] - step * .12;
+        vf[q] = Math.max(lo, Math.min(hi, vf[q]));
+      }
+      var valleys = [];
+      for (var q = 0; q <= m; q++) valleys.push(curvePt(vf[q]));
+      var txMin = .22, txMax = Math.min(.98, Math.max(txMin + .05, barbLen));
+      var txMainMax = txMin + (txMax - txMin) * .78;
+      var txNearMin = txMin + (txMax - txMin) * .82;
+      var yOuter = dirY < 0 ? sp.rootIn.y + pad : sp.rootOut.y - pad;
+      var arr = [];
+      for (var q = 0; q < m; q++){
+        arr.push(valleys[q]);                      // 凹谷：回到主刺边线
+        var b = curvePt((vf[q] + vf[q + 1]) / 2);
+        var isNear = q >= nNormal;
+        var bn = isNear ? nearN : nNormal;
+        var k = isNear ? q - nNormal : q;
+        // 小刺末端：普通小刺在长度区间内均匀分层，靠近主刺尖端的 2~3 根集中到最远段
+        var tf = bn > 0 ? (k + .5) / bn : .5;
+        if (jitter > 0) tf += (rnd() - .5) * jitter / Math.max(1, bn) * .7;
+        tf = Math.max(0, Math.min(1, tf));
+        var fx = isNear ? txNearMin + (txMax - txNearMin) * tf
+                        : txMin + (txMainMax - txMin) * tf;
+        var tipX = baseX + side * (sp.outX + sp.L * fx);
+        var minAhead = Math.max(2, sp.L * .06);
+        if (side * (tipX - b.x) < minAhead) tipX = b.x + side * minAhead;
+        if (side > 0) tipX = Math.min(tipX, sp.tip.x - 1);
+        else tipX = Math.max(tipX, sp.tip.x + 1);
+        // 小刺末端在宽度区间内按全部小刺顺序均匀分层，保持与凹谷相同的上下顺序避免交叉
+        var wf = (q + .5) / m;
+        if (jitter > 0) wf += (rnd() - .5) * jitter / m * .7;
+        wf = Math.max(.02, Math.min(.98, wf));
+        var targetY = dirY < 0 ? yOuter + (midY - yOuter) * wf : yOuter - (yOuter - midY) * wf;
+        var tipY = dirY < 0 ? Math.min(targetY, b.y - .5) : Math.max(targetY, b.y + .5);
+        tipY = Math.max(sp.rootIn.y + pad, Math.min(sp.rootOut.y - pad, tipY));
+        var tip = { x: tipX, y: tipY };
+        tip.barb = true;
+        arr.push(tip);
+      }
+      arr.push(valleys[m]);
+      return arr;
+    }
+    for (i = 0; i < count; i++){
+      var sp = spikes[i];
+      sp.rootIn = roots[i];
+      sp.rootOut = roots[i + 1];
+      var midY = (roots[i].y + roots[i + 1].y) / 2 + (rnd() - .5) * jag * .25;
+      var tipPad = (roots[i + 1].y - roots[i].y) * .02;
+      var tipY = midY + sp.bend + sp.wob;
+      tipY = Math.max(roots[i].y + tipPad, Math.min(roots[i + 1].y - tipPad, tipY)); // 主刺尖端也不越过所属最高/最低边界
+      sp.tip = { x: baseX + side * (sp.outX + sp.L), y: tipY };
+      var nodes = [sp.rootIn];
+      if (sp.isBig){
+        // 大刺上的小刺在宽度/长度区间内均匀分层，并额外增加 2~3 根更靠近主刺尖端的小刺
+        var bTotal = 9 + Math.floor(rnd() * 4);
+        var bU = Math.ceil(bTotal / 2), bL = bTotal - bU;
+        if (rnd() < .5){ var bTmp = bU; bU = bL; bL = bTmp; }
+        var nearTotal = 2 + Math.floor(rnd() * 2);
+        // 从均匀分布的小刺中取 2~3 根，末端集中到更靠近主刺尖端的远段；选主刺尖端留白更多的一侧
+        var nU = 0, nL = 0;
+        if (sp.tip.y - sp.rootIn.y >= sp.rootOut.y - sp.tip.y) nU = Math.min(bU, nearTotal);
+        else nL = Math.min(bL, nearTotal);
+        var upper = addLongBarbs(sp, -1, bU, nU);
+        var lower = addLongBarbs(sp, 1, bL, nL).reverse();
+        nodes = nodes.concat(upper, [sp.tip], lower);
+      } else if (sp.isMedium){
+        // 中刺带 1~3 根小刺，靠近主刺中段分布
+        var mTotal = 1 + Math.floor(rnd() * 3);
+        var mU = Math.ceil(mTotal / 2), mL = mTotal - mU;
+        if (rnd() < .5){ var mTmp = mU; mU = mL; mL = mTmp; }
+        var fMin = .34, fMax = .66;
+        var minFrac = .10, maxFrac = .18;
+        var subU = addSubs(sp, -1, mU, fMin, fMax, minFrac, maxFrac)
+          .sort(function(a, b){ return side * (a.x - b.x); });
+        var subL = addSubs(sp, 1, mL, fMin, fMax, minFrac, maxFrac)
+          .sort(function(a, b){ return side * (b.x - a.x); });
+        nodes = nodes.concat(subU, [sp.tip], subL);
+      } else {
+        nodes.push(sp.tip);
+      }
+      nodes.push(sp.rootOut);
+      sp.nodes = nodes;
+    }
+
+    var ca = Math.cos(tilt), sa = Math.sin(tilt);
+    function T(p){ return { x: cx + p.x * ca - p.y * sa, y: cy + p.x * sa + p.y * ca }; }
+    var lineColor = s.shockLineColor || s.borderColor || '#111111';
+    var fillColor = s.shockFillColor || s.bgColor || '#ffffff';
+    ctx.save();
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    var start = T(roots[0]);
+    function clampToBase(p){                        // 填充时把越过底面以下的凹谷压回平直底面
+      if (side * (p.x - baseX) < 0) return { x: baseX, y: p.y };
+      return p;
+    }
+    function traceOpen(flat){
+      ctx.moveTo(start.x, start.y);
+      for (var k = 0; k < count; k++){
+        var sp = spikes[k], nd = sp.nodes;
+        for (var q = 0; q < nd.length - 1; q++){
+          var from = flat ? clampToBase(nd[q]) : nd[q];
+          var to = flat ? clampToBase(nd[q + 1]) : nd[q + 1];
+          var segLen = Math.hypot(to.x - from.x, to.y - from.y);
+          var isBarbSeg = from.barb || to.barb;          // 极长小刺保持直边，避免细长三角形自交
+          var segConcave = isBarbSeg ? 0 : concave;
+          var cx0 = (from.x + to.x) / 2 - side * segLen * segConcave;
+          if (side * (cx0 - baseX) < 0) cx0 = baseX;   // 内凹控制点不越过起始基线
+          var wob = isBarbSeg ? 0 : sp.wob * (q % 2 ? -1 : 1);
+          var ctrlY = (from.y + to.y) / 2 + wob;
+          var segLoY = Math.min(from.y, to.y), segHiY = Math.max(from.y, to.y);
+          ctrlY = Math.max(segLoY, Math.min(segHiY, ctrlY)); // 控制点限制在两端点高度之间，避免自交和越界
+          var ctrl = T({ x: cx0, y: ctrlY });
+          var toP = T(to);
+          ctx.quadraticCurveTo(ctrl.x, ctrl.y, toP.x, toP.y);
+        }
+      }
+    }
+    ctx.beginPath();                               // 填充：凹谷压回平直底面，底面以下不填色
+    traceOpen(true);
+    ctx.lineTo(start.x, start.y);
+    ctx.closePath();
+    ctx.fillStyle = fillColor;
+    ctx.fill();
+    ctx.beginPath();                               // 描边：保留完整开放轮廓，刺间凹谷略越过底面
+    traceOpen(false);
+    ctx.strokeStyle = lineColor;
+    ctx.lineWidth = lineW;
+    ctx.stroke();
+    ctx.restore();
+  }
+
   // 竖排时需旋转的标点：句读点、括号、引号、破折号/省略号/间隔号，以及常见半角标点
   var ROT_PUNCT = /[，。、；：！？；：．·…～—－_,.;:!?~()\[\]{}<>「」『』【】〔〕（）〈〉《》]/;
 
@@ -2146,6 +2703,7 @@
     if (!textOnly){                                // textOnly：连框导入时只出文字，边框交给联合边框层
       frameFill(ctx, s, g);
       frameStroke(ctx, s, g);
+      drawShockSpikes(ctx, s, g);
     }
     drawText(ctx, s, g);
   }
@@ -2219,8 +2777,247 @@
       });
     }
   }
-  // 文字绘制：内容区居中于框，支持横竖排与竖排标点旋转
+  // ---------- 静态特效字 ----------
+  function fxClamp(v, lo, hi, dft){
+    var n = parseFloat(v);
+    if (!isFinite(n)) n = dft;
+    return Math.max(lo, Math.min(hi, n));
+  }
+  function fxAngle360(v, dft){                       // 角度归一到 0~360，兼容旧状态里的负角度
+    var n = parseFloat(v);
+    if (!isFinite(n)) n = dft;
+    n = n % 360;
+    return n < 0 ? n + 360 : n;
+  }
+  function fxHash(x, y, seed){
+    var n = Math.sin(x * 127.1 + y * 311.7 + seed * 74.7) * 43758.5453;
+    return n - Math.floor(n);
+  }
+  function fxValueNoise(x, y, seed){                  // 平滑值噪声，确定性的，同一组参数每次绘制结果一致
+    var xi = Math.floor(x), yi = Math.floor(y);
+    var xf = x - xi, yf = y - yi;
+    var u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+    var a = fxHash(xi, yi, seed), b = fxHash(xi + 1, yi, seed);
+    var c = fxHash(xi, yi + 1, seed), d = fxHash(xi + 1, yi + 1, seed);
+    return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v;
+  }
+  function fxNoisePass(ctx, s){                      // 噪声破碎：按噪声场把每个像素位移，形成撕裂碎裂感
+    var w = ctx.canvas.width, h = ctx.canvas.height;
+    var im = ctx.getImageData(0, 0, w, h), src = im.data, out = new Uint8ClampedArray(src.length);
+    var scale = fxClamp(s.fxNoiseScale, 5, 60, 30);
+    var fx = fxClamp(s.fxNoiseFreqX, 0.01, 0.2, 0.03);
+    var fy = fxClamp(s.fxNoiseFreqY, 0.01, 0.2, 0.08);
+    var seed = Math.round(fxClamp(s.fxNoiseSeed, 1, 20, 7));
+    for (var y = 0; y < h; y++){
+      for (var x = 0; x < w; x++){
+        var i = (y * w + x) * 4;
+        if (src[i + 3] === 0) continue;
+        var nx = fxValueNoise(x * fx, y * fy, seed);
+        var ny = fxValueNoise(x * fx + 37.2, y * fy + 19.6, seed + 13);
+        var sx = Math.max(0, Math.min(w - 1, Math.round(x + (nx - .5) * 2 * scale)));
+        var sy = Math.max(0, Math.min(h - 1, Math.round(y + (ny - .5) * 2 * scale)));
+        var j = (sy * w + sx) * 4;
+        out[i] = src[j]; out[i + 1] = src[j + 1]; out[i + 2] = src[j + 2]; out[i + 3] = src[j + 3];
+      }
+    }
+    im.data.set(out);
+    ctx.putImageData(im, 0, 0);
+  }
+  function fxCrackPass(ctx, s){                      // 裂隙分割：平行/随机方向、角度、颜色、直线/曲线与独立随机种子
+    var w = ctx.canvas.width, h = ctx.canvas.height;
+    var count = Math.round(fxClamp(s.fxCrackCount, 2, 12, 5));
+    var jag = fxClamp(s.fxCrackJag, 1, 20, 8);
+    var gap = fxClamp(s.fxCrackGap, 0.5, 6, 2);
+    var off = fxClamp(s.fxCrackOffset, 0, 30, 6);
+    var spacing = fxClamp(s.fxCrackSpacing, 0.4, 2, 1);
+    var curve = s.fxCrackShape === 'curve';
+    var randomDir = s.fxCrackDir === 'random';
+    var angleBase = Math.PI / 2 + fxClamp(s.fxCrackAngle, -90, 90, 0) * Math.PI / 180;
+    var color = s.fxCrackColor || '#111111';
+    var seed = Math.round(fxClamp(s.fxCrackSeed, 1, 10000, 1));
+    var tmp = document.createElement('canvas');
+    tmp.width = w; tmp.height = h;
+    tmp.getContext('2d').drawImage(ctx.canvas, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    var segs = curve ? 16 : 12, len = Math.sqrt(w * w + h * h) * 1.6;
+    var edgeTop = -len, edgeBot = h + len;
+    function jitter(j, i){
+      if (curve) return (fxValueNoise(j * 0.65 + 5, i * 7 + 3, seed) - .5) * jag * 1.8;
+      return (fxHash(j + 1, i + 3, seed) - .5) * jag * 2 +
+             (fxHash(j + 1, i + 19, seed + 11) - .5) * jag * .6;
+    }
+    function trace(pts, move){
+      if (!pts.length) return;
+      if (move) ctx.moveTo(pts[0].x, pts[0].y);
+      else ctx.lineTo(pts[0].x, pts[0].y);
+      if (!curve){
+        for (var i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+      } else {
+        for (var i = 1; i < pts.length - 1; i++){
+          var mx = (pts[i].x + pts[i + 1].x) / 2, my = (pts[i].y + pts[i + 1].y) / 2;
+          ctx.quadraticCurveTo(pts[i].x, pts[i].y, mx, my);
+        }
+        var last = pts[pts.length - 1];
+        ctx.lineTo(last.x, last.y);
+      }
+    }
+    var baseDx = Math.cos(angleBase), baseDy = Math.sin(angleBase);
+    var baseNx = -baseDy, baseNy = baseDx;                  // 沿裂线法向排布中心，旋转方向时始终保持间距
+    var span = Math.abs(w * baseNx) + Math.abs(h * baseNy);
+    var step = span / (count + 1) * spacing, mid = (count - 1) / 2;
+    var paths = [];
+    for (var i = 0; i < count; i++){
+      var angle = angleBase + (randomDir ? (fxHash(i + 1, 41, seed) - .5) * Math.PI / 2 : 0);
+      var dx = Math.cos(angle), dy = Math.sin(angle), nx = -dy, ny = dx;
+      var centerOffset = (i - mid) * step + (randomDir ? (fxHash(i + 1, 53, seed) - .5) * step * .5 : 0);
+      var cx = w / 2 + baseNx * centerOffset;
+      var cy = h / 2 + baseNy * centerOffset;
+      var pts = [];
+      for (var j = 0; j <= segs; j++){
+        var t = (j / segs - .5) * len, jn = jitter(j, i);
+        pts.push({ x: cx + dx * t + nx * jn, y: cy + dy * t + ny * jn });
+      }
+      paths.push(pts);
+    }
+    var bounds = [[{ x: 0, y: edgeTop }, { x: 0, y: edgeBot }]].concat(paths);
+    bounds.push([{ x: w, y: edgeTop }, { x: w, y: edgeBot }]);
+    for (var r = 0; r < bounds.length - 1; r++){
+      var L = bounds[r], R = bounds[r + 1].slice().reverse();
+      ctx.save();
+      ctx.beginPath();
+      trace(L, true);
+      trace(R, false);
+      ctx.closePath();
+      ctx.clip();
+      var sign = (r % 2 === 0) ? -1 : 1;
+      var mx = sign * off * (0.4 + fxHash(r + 1, 5, seed) * 0.6);
+      var my = sign * off * 0.25 * (fxHash(r + 1, 9, seed) * 2 - 1);
+      ctx.drawImage(tmp, mx, my);
+      ctx.restore();
+    }
+    ctx.save();
+    ctx.globalCompositeOperation = 'source-atop';   // 只给已有文字像素上色，不在透明背景画出线条
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = color; ctx.lineWidth = Math.max(1, gap);
+    paths.forEach(function(pts){
+      ctx.beginPath(); trace(pts, true); ctx.stroke();
+    });
+    ctx.restore();
+  }
+  function fxChipPass(ctx, s){                       // 掉漆磨损：按噪声阈值擦掉部分像素，阈值/密度越高磨损越多
+    var im = ctx.getImageData(0, 0, ctx.canvas.width, ctx.canvas.height), d = im.data;
+    var th = fxClamp(s.fxChipThreshold, 1, 15, 5);
+    var den = fxClamp(s.fxChipDensity, 0.2, 2, 0.9);
+    var seed = Math.round(fxClamp(s.fxNoiseSeed, 1, 20, 7)) + 31;
+    for (var y = 0; y < ctx.canvas.height; y++){
+      for (var x = 0; x < ctx.canvas.width; x++){
+        var i = (y * ctx.canvas.width + x) * 4;
+        if (d[i + 3] === 0) continue;
+        var n = fxValueNoise(x * 0.06 * den, y * 0.06 * den, seed) * 0.7 +
+                fxValueNoise(x * 0.18 * den + 11, y * 0.18 * den + 5, seed + 7) * 0.3;
+        if (n < th / 20) d[i + 3] = 0;
+      }
+    }
+    ctx.putImageData(im, 0, 0);
+  }
+  function fxBurrPass(ctx, s){                       // 描边毛刺：只从连通画布外部的外轮廓向外生长，并置于文字下方
+    var w = ctx.canvas.width, h = ctx.canvas.height;
+    var im = ctx.getImageData(0, 0, w, h), d = im.data;
+    var len = fxClamp(s.fxBurrLength, 2, 150, 12);
+    var den = fxClamp(s.fxBurrDensity, 1, 30, 10) / 100;
+    var thick = fxClamp(s.fxBurrThick, 0.5, 3, 1);
+    var fixedDir = s.fxBurrDirMode === 'fixed';
+    var aMin = fxAngle360(s.fxBurrAngleMin, 330);
+    var aMax = fxAngle360(s.fxBurrAngleMax, 30);
+    var aSpan = aMax >= aMin ? aMax - aMin : (360 - aMin + aMax); // 起始角大于结束角表示跨过 0°
+    var color = s.fxBurrColor || '#ffffff';
+    var seed = Math.round(fxClamp(s.fxNoiseSeed, 1, 20, 7)) + 133;
+    function alpha(x, y){
+      if (x < 0 || y < 0 || x >= w || y >= h) return 0;
+      return d[(y * w + x) * 4 + 3];
+    }
+    var ext = new Uint8Array(w * h), stack = [];
+    function seedOutside(x, y){
+      if (x < 0 || y < 0 || x >= w || y >= h) return;
+      var k = y * w + x;
+      if (ext[k] || alpha(x, y) >= 32) return;
+      ext[k] = 1; stack.push(k);
+    }
+    for (var x0 = 0; x0 < w; x0++){ seedOutside(x0, 0); seedOutside(x0, h - 1); }
+    for (var y0 = 0; y0 < h; y0++){ seedOutside(0, y0); seedOutside(w - 1, y0); }
+    while (stack.length){
+      var k = stack.pop(), px = k % w, py = (k / w) | 0;
+      seedOutside(px - 1, py); seedOutside(px + 1, py);
+      seedOutside(px, py - 1); seedOutside(px, py + 1);
+    }
+    var spike = document.createElement('canvas');
+    spike.width = w; spike.height = h;
+    var sc = spike.getContext('2d');
+    sc.save();
+    sc.fillStyle = color;
+    for (var y = 1; y < h - 1; y++){
+      for (var x = 1; x < w - 1; x++){
+        if (alpha(x, y) < 32) continue;
+        var k2 = y * w + x;
+        var ox = (ext[k2 - 1] ? -1 : 0) + (ext[k2 + 1] ? 1 : 0);
+        var oy = (ext[k2 - w] ? -1 : 0) + (ext[k2 + w] ? 1 : 0);
+        if (!ox && !oy) continue;                  // 内部孔洞边缘不生毛刺
+        if (fxHash(x, y, seed) > den) continue;
+        var m = Math.sqrt(ox * ox + oy * oy);
+        var baseAng = fixedDir ? 0 : Math.atan2(oy / m, ox / m);
+        var ang = baseAng + (aMin + fxHash(x, y, seed + 17) * aSpan) * Math.PI / 180;
+        var rx = Math.cos(ang), ry = Math.sin(ang);
+        var L = len * (0.35 + fxHash(x, y, seed + 31) * 0.9);
+        var hw = Math.max(0.6, thick * 1.2), tx = -ry, ty = rx;
+        var tipx = x + rx * L, tipy = y + ry * L;
+        var c1x = x - tx * hw * .15 + rx * L * .42, c1y = y - ty * hw * .15 + ry * L * .42;
+        var c2x = x + tx * hw * .15 + rx * L * .42, c2y = y + ty * hw * .15 + ry * L * .42;
+        sc.beginPath();
+        sc.moveTo(x - tx * hw, y - ty * hw);
+        sc.quadraticCurveTo(c1x, c1y, tipx, tipy);
+        sc.quadraticCurveTo(c2x, c2y, x + tx * hw, y + ty * hw);
+        sc.closePath();
+        sc.fill();
+      }
+    }
+    sc.restore();
+    ctx.save();
+    ctx.globalCompositeOperation = 'destination-over'; // 毛刺垫在文字下面，根部被文字遮住
+    ctx.drawImage(spike, 0, 0);
+    ctx.restore();
+  }
+  // 文字绘制入口：只有开启特效时才走离屏合成，普通文字保持原来的直接绘制路径
   function drawText(ctx, s, g){
+    var anyFx = !!(s.fxNoise || s.fxCrack || s.fxImpact || s.fxChip || s.fxBurr);
+    if (!anyFx){ paintText(ctx, s, g); return; }
+    var pad = 12;
+    if (s.fxNoise) pad = Math.max(pad, fxClamp(s.fxNoiseScale, 5, 60, 30) * 2 + 6);
+    if (s.fxCrack) pad = Math.max(pad, fxClamp(s.fxCrackOffset, 0, 30, 6) + fxClamp(s.fxCrackJag, 1, 20, 8) + fxClamp(s.fxCrackGap, 0.5, 6, 2) + 8);
+    if (s.fxImpact) pad = Math.max(pad, Math.round(fxClamp(s.fxImpactLayers, 2, 10, 5)) * fxClamp(s.fxImpactStroke, 0.5, 5, 1.6) * 2 + 10);
+    if (s.fxBurr) pad = Math.max(pad, fxClamp(s.fxBurrLength, 2, 150, 12) + fxClamp(s.fxBurrThick, 0.5, 3, 1) + 4);
+    var box = g.box || { x: 0, y: 0, w: g.W || 1, h: g.H || 1 };
+    var bx = Math.max(0, Math.floor(box.x - pad));
+    var by = Math.max(0, Math.floor(box.y - pad));
+    var br = Math.min(g.W || 1, Math.ceil(box.x + box.w + pad));
+    var bb = Math.min(g.H || 1, Math.ceil(box.y + box.h + pad));
+    var bw = Math.max(1, br - bx), bh = Math.max(1, bb - by);
+    var cv = document.createElement('canvas');
+    cv.width = bw; cv.height = bh;
+    var fc = cv.getContext('2d');
+    fc.save();
+    fc.translate(-bx, -by);
+    paintText(fc, s, g);
+    fc.restore();
+    if (s.fxBurr) fxBurrPass(fc, s);
+    if (s.fxNoise) fxNoisePass(fc, s);
+    if (s.fxCrack) fxCrackPass(fc, s);
+    if (s.fxChip) fxChipPass(fc, s);
+    ctx.save();
+    ctx.drawImage(cv, bx, by);
+    ctx.restore();
+  }
+  // 文字绘制：内容区居中于框，支持横竖排与竖排标点旋转
+  function paintText(ctx, s, g){
     var box = g.box;
     ctx.font = fontOf(s);
     ctx.textAlign = 'center';
@@ -2263,6 +3060,30 @@
                 : (oldGrad && typeof s.colorGradAmt === 'number' ? s.colorGradAmt : 100);
       si = { dir: sdir, c1: sc1, c2: mixHex(sc1, sc2, gradAmt(samt)) };
     }
+    var impact = null;                               // 静态特效：多层描边冲击
+    if (s.fxImpact){
+      impact = {
+        layers: Math.round(fxClamp(s.fxImpactLayers, 2, 10, 5)),
+        width: fxClamp(s.fxImpactStroke, 0.5, 5, 1.6),
+        decay: fxClamp(s.fxImpactDecay, 0.1, 0.6, 0.25),
+        c1: s.fxImpactColorFrom || '#ffffff',
+        c2: s.fxImpactColorTo || '#e11d48'
+      };
+    }
+    function paintImpact(ch, x, y){
+      if (!impact) return;
+      ctx.save();
+      ctx.lineJoin = 'round'; ctx.miterLimit = 2;
+      for (var li = 0; li < impact.layers; li++){
+        var t = impact.layers > 1 ? li / (impact.layers - 1) : 0;
+        ctx.lineWidth = impact.width * (li + 1);
+        ctx.strokeStyle = mixHex(impact.c1, impact.c2, t);
+        ctx.globalAlpha = Math.max(0.05, 1 - impact.decay * li);
+        var o = impact.width * li * 0.5;
+        ctx.strokeText(ch, x + (li % 2 ? o : -o), y + (li % 3 === 0 ? o * 0.35 : 0));
+      }
+      ctx.restore();
+    }
     ctx.fillStyle = gi ? gi.c1 : s.color;
     if (tsw > 0){
       ctx.lineJoin = 'round';
@@ -2282,6 +3103,7 @@
     }
     function paintGlyph(ch, cx, cy, gw){
       var left = cx - gw / 2, right = cx + gw / 2, top = cy - fs / 2, bottom = cy + fs / 2;
+      paintImpact(ch, cx, cy);
       if (gi) ctx.fillStyle = glyphGrad(gi, left, top, right, bottom);
       if (tsw > 0 && si) ctx.strokeStyle = glyphGrad(si, left, top, right, bottom);
       if (tsw > 0) ctx.strokeText(ch, cx, cy);
@@ -2292,6 +3114,7 @@
       ctx.translate(x, y);
       ctx.rotate(Math.PI / 2);
       var left = -gw / 2, right = gw / 2, top = -fs / 2, bottom = fs / 2;
+      paintImpact(ch, 0, 0);
       if (gi) ctx.fillStyle = glyphGrad(gi, left, top, right, bottom);
       if (tsw > 0 && si) ctx.strokeStyle = glyphGrad(si, left, top, right, bottom);
       if (tsw > 0) ctx.strokeText(ch, 0, 0);
@@ -2498,6 +3321,7 @@
     // 文字最上层
     items.forEach(function(it){
       ctx.save(); ctx.translate(it.fx, it.fy);
+      if (it.s.shockOn) drawShockSpikes(ctx, it.s, it.g);
       drawText(ctx, it.s, it.g);
       ctx.restore();
     });
@@ -2544,6 +3368,39 @@
     if (!('strokeDir' in st)) $('strokeDir').value = oldGP ? (oldGP[3] || 'v') : 'v';
     if (!('strokeGradAmt' in st)) $('strokeGradAmt').value = (oldGP && typeof st.colorGradAmt === 'number') ? st.colorGradAmt : 100;
     $('strokeGradBox').style.display = $('strokeGrad').checked ? '' : 'none';
+    if (!('fxCrackDir' in st)) $('fxCrackDir').value = 'same';
+    if (!('fxCrackShape' in st)) $('fxCrackShape').value = 'jag';
+    if (!('fxCrackAngle' in st)) $('fxCrackAngle').value = 0;
+    if (!('fxCrackSpacing' in st)) $('fxCrackSpacing').value = 1;
+    if (!('fxCrackColor' in st)) $('fxCrackColor').value = '#111111';
+    if (!('fxCrackSeed' in st)) $('fxCrackSeed').value = 1;
+    if (!('fxBurr' in st)) $('fxBurr').checked = false;
+    if (!('fxBurrDirMode' in st)) $('fxBurrDirMode').value = 'normal';
+    if (!('fxBurrAngleMin' in st)) $('fxBurrAngleMin').value = 330;
+    else $('fxBurrAngleMin').value = fxAngle360(st.fxBurrAngleMin, 330);
+    if (!('fxBurrAngleMax' in st)) $('fxBurrAngleMax').value = 30;
+    else $('fxBurrAngleMax').value = fxAngle360(st.fxBurrAngleMax, 30);
+    if (!('fxBurrLength' in st)) $('fxBurrLength').value = 12;
+    if (!('fxBurrDensity' in st)) $('fxBurrDensity').value = 10;
+    if (!('fxBurrThick' in st)) $('fxBurrThick').value = 1;
+    if (!('fxBurrColor' in st)) $('fxBurrColor').value = '#ffffff';
+    if (!('shockOn' in st)) $('shockOn').checked = false;
+    if (!('shockSide' in st)) $('shockSide').value = 'right';
+    if (!('shockTilt' in st)) $('shockTilt').value = 0;
+    if (!('shockCount' in st)) $('shockCount').value = 12;
+    if (!('shockMaxLen' in st)) $('shockMaxLen').value = 120;
+    if (!('shockSkew' in st)) $('shockSkew').value = 70;
+    if (!('shockJag' in st)) $('shockJag').value = 12;
+    if (!('shockConcave' in st)) $('shockConcave').value = 30;
+    if (!('shockBarbDist' in st)) $('shockBarbDist').value = 100;
+    if (!('shockBarbLen' in st)) $('shockBarbLen').value = 92;
+    if (!('shockBarbWidth' in st)) $('shockBarbWidth').value = 100;
+    if (!('shockRough' in st)) $('shockRough').value = 30;
+    if (!('shockLineColor' in st)) $('shockLineColor').value = st.borderColor || '#111111';
+    if (!('shockFillColor' in st)) $('shockFillColor').value = st.bgColor || '#ffffff';
+    if (!('shockLineWidth' in st)) $('shockLineWidth').value = 3;
+    if (!('shockSeed' in st)) $('shockSeed').value = 1;
+    syncFxUI();                                    // 连框切页后同步特效参数区与二选限制
     if (st.direction){
       var rs = document.getElementsByName('direction');
       for (var i = 0; i < rs.length; i++) rs[i].checked = (rs[i].value === st.direction);
@@ -2938,14 +3795,34 @@
   });
 
   // ---------- 绑定 ----------
+  var FX_IDS = ['fxNoise', 'fxCrack', 'fxImpact', 'fxChip', 'fxBurr'];
   var pairs = [['fontSize','fontSizeVal',0,'',1],['lineHeight','lineHeightVal',2,'',1],['letterSpacing','letterSpacingVal',0,'',1],
                ['padding','paddingVal',0,'',1],['bgOpacity','bgOpacityVal',0,'',1],['borderWidth','borderWidthVal',0,'',1],
                ['radius','radiusVal',0,'',1],['shadowBlur','shadowBlurVal',0,'',1],['textStrokeW','textStrokeWVal',0,'',1],
                ['tailAngle','tailAngleVal',0,'°',1],['tailLen','tailLenVal',0,'',1],
                ['tailWidth','tailWidthVal',0,'',1],['tailCurl','tailCurlVal',2,'',0.01],
+               ['shockTilt','shockTiltVal',0,'°',1],['shockCount','shockCountVal',0,'',1],
+               ['shockMaxLen','shockMaxLenVal',0,'',1],['shockSkew','shockSkewVal',0,'%',1],
+               ['shockJag','shockJagVal',0,'',1],['shockConcave','shockConcaveVal',0,'%',1],
+               ['shockBarbDist','shockBarbDistVal',0,'%',1],['shockBarbLen','shockBarbLenVal',0,'%',1],
+              ['shockBarbWidth','shockBarbWidthVal',0,'%',1],
+               ['shockLineWidth','shockLineWidthVal',1,'',1],
+               ['shockRough','shockRoughVal',0,'%',1],['shockSeed','shockSeedVal',0,'#',1],
                ['wobbleAmp','wobbleAmpVal',0,'%',1],['spikes','spikesVal',0,'',1],
                ['colorGradAmt','colorGradAmtVal',0,'%',1],
-               ['strokeGradAmt','strokeGradAmtVal',0,'%',1]];
+               ['strokeGradAmt','strokeGradAmtVal',0,'%',1],
+               ['fxNoiseScale','fxNoiseScaleVal',0,'',1],['fxNoiseFreqX','fxNoiseFreqXVal',3,'',1],
+               ['fxNoiseFreqY','fxNoiseFreqYVal',3,'',1],['fxNoiseSeed','fxNoiseSeedVal',0,'',1],
+               ['fxCrackAngle','fxCrackAngleVal',0,'°',1],
+               ['fxCrackSpacing','fxCrackSpacingVal',1,'x',1],
+               ['fxCrackCount','fxCrackCountVal',0,'',1],['fxCrackJag','fxCrackJagVal',0,'',1],
+               ['fxCrackGap','fxCrackGapVal',1,'',1],['fxCrackOffset','fxCrackOffsetVal',0,'',1],
+               ['fxCrackSeed','fxCrackSeedVal',0,'#',1],
+               ['fxImpactLayers','fxImpactLayersVal',0,'',1],['fxImpactStroke','fxImpactStrokeVal',1,'',1],
+               ['fxImpactDecay','fxImpactDecayVal',2,'',1],
+               ['fxChipThreshold','fxChipThresholdVal',0,'',1],['fxChipDensity','fxChipDensityVal',1,'',1],
+               ['fxBurrLength','fxBurrLengthVal',0,'',1],['fxBurrDensity','fxBurrDensityVal',0,'%',1],
+               ['fxBurrThick','fxBurrThickVal',1,'',1]];
   var syncFns = {};
   pairs.forEach(function(p){
     var el = $(p[0]);
@@ -2974,10 +3851,14 @@
     $(id).addEventListener('input', render);
   });
   // Android WebView 颜色选择器常只触发 change → 取色器补 change 监听（重复触发 render 无害）
-  ['color','shadowColor','bgColor','borderColor','color2','strokeColor1','strokeColor2'].forEach(function(id){
+  ['color','shadowColor','bgColor','borderColor','color2','strokeColor1','strokeColor2',
+   'fxBurrColor','fxCrackColor','fxImpactColorFrom','fxImpactColorTo',
+   'shockLineColor','shockFillColor'].forEach(function(id){
     $(id).addEventListener('change', render);
   });
-  ['textStrokeColor','color2','colorDir','strokeColor1','strokeColor2','strokeDir'].forEach(function(id){
+  ['textStrokeColor','color2','colorDir','strokeColor1','strokeColor2','strokeDir',
+   'fxBurrColor','fxCrackColor','fxImpactColorFrom','fxImpactColorTo',
+   'shockLineColor','shockFillColor'].forEach(function(id){
     $(id).addEventListener('input', render);       // 文字描边色与渐变第二色/方向实时重绘（textStrokeColor 原先漏挂）
   });
   $('colorGrad').addEventListener('change', function(){
@@ -2991,8 +3872,35 @@
     syncRecentVisibility();
     render();
   });
+  FX_IDS.forEach(function(id){
+    $(id).addEventListener('change', function(){ syncFxUI(); render(); });
+  });
+  ['fxCrackDir','fxCrackShape','fxBurrDirMode'].forEach(function(id){
+    $(id).addEventListener('change', render);
+  });
+  ['fxBurrAngleMin','fxBurrAngleMax'].forEach(function(id){
+    $(id).addEventListener('input', render);
+  });
+  $('btnBurrAngleReset').addEventListener('click', function(){
+    $('fxBurrAngleMin').value = 330;
+    $('fxBurrAngleMax').value = 30;
+    syncMultiEdit();
+    render();
+  });
+  $('btnCrackRandom').addEventListener('click', function(){
+    $('fxCrackSeed').value = Math.floor(Math.random() * 10000) + 1;
+    if (syncFns.fxCrackSeed) syncFns.fxCrackSeed();
+    syncMultiEdit();
+    render();
+  });
+  $('btnShockRandom').addEventListener('click', function(){
+    $('shockSeed').value = Math.floor(Math.random() * 10000) + 1;
+    if (syncFns.shockSeed) syncFns.shockSeed();
+    syncMultiEdit();
+    render();
+  });
 
-  ['tailOn','tailShape','shape','spikeDir','spikeHalf'].forEach(function(id){
+  ['tailOn','tailShape','shape','spikeDir','spikeHalf','shockOn','shockSide'].forEach(function(id){
     $(id).addEventListener('change', function(){ syncMode(); render(); });
   });
 
@@ -3018,6 +3926,9 @@
   });
   $('btnRandomWobble').addEventListener('click', function(){
     if (multi.on) syncMultiEdit();                  // 随机样式按钮不走 input/change
+  });
+  $('btnShockRandom').addEventListener('click', function(){
+    if (multi.on) syncMultiEdit();
   });
 
   // ---------- 主题：默认跟随系统，手动切换后记住选择 ----------
@@ -3080,7 +3991,25 @@
     $('colorGradRow').style.display = $('colorGrad').checked ? '' : 'none';
     $('strokeGradBox').style.display = $('strokeGrad').checked ? '' : 'none';
     $('frameBgGradRow').style.display = $('frameBgGrad').checked ? '' : 'none';
-    syncRecentVisibility();                        // 形状/行显隐变化后同步最近色板，避免无框时残留
+    $('shockBox').style.display = $('shockOn').checked ? '' : 'none';
+    syncFxUI();                                    // 特效参数区显隐 + 最多 2 种限制，并同步最近色板
+  }
+  function syncFxUI(){
+    var on = FX_IDS.filter(function(id){ return $(id) && $(id).checked; });
+    if (on.length > 2){                            // 模板/刷新恢复出现 3 项以上时只保留前两项
+      on.slice(2).forEach(function(id){ $(id).checked = false; });
+      on = FX_IDS.filter(function(id){ return $(id) && $(id).checked; });
+    }
+    FX_IDS.forEach(function(id){
+      var el = $(id);
+      if (!el) return;
+      var box = $(id + 'Box');
+      if (box) box.style.display = el.checked ? '' : 'none';
+      el.disabled = !el.checked && on.length >= 2;
+    });
+    var cnt = $('fxCount');
+    if (cnt) cnt.textContent = '最多叠加 2 种（已选 ' + on.length + '）';
+    if (typeof syncRecentVisibility === 'function') syncRecentVisibility();
   }
 
   // ---------- 模板：把当前全部参数存起来，随时一键套用 ----------
@@ -3090,7 +4019,7 @@
     return Array.prototype.slice.call(document.querySelectorAll('input[id],select[id],textarea[id]'))
       .filter(function(el){
         return el.id !== 'text' && el.id !== 'tplName' && el.type !== 'file' &&
-               ['multiOn', 'frameSel', 'btnFrameAdd', 'btnFrameDel', 'frameX', 'frameY'].indexOf(el.id) < 0;
+               ['multiOn', 'frameSel', 'btnFrameAdd', 'btnFrameDel', 'btnCrackRandom', 'btnBurrAngleReset', 'btnShockRandom', 'frameX', 'frameY'].indexOf(el.id) < 0;
       })
       .map(function(el){ return el.id; });
   }
@@ -3135,6 +4064,38 @@
       for (var i = 0; i < rs.length; i++) rs[i].checked = (rs[i].value === vals.__direction);
     }
     if (typeof vals.__seed === 'number') wobbleSeed = vals.__seed >>> 0;
+    if (!('fxCrackDir' in vals)) $('fxCrackDir').value = 'same';
+    if (!('fxCrackShape' in vals)) $('fxCrackShape').value = 'jag';
+    if (!('fxCrackAngle' in vals)) $('fxCrackAngle').value = 0;
+    if (!('fxCrackSpacing' in vals)) $('fxCrackSpacing').value = 1;
+    if (!('fxCrackColor' in vals)) $('fxCrackColor').value = '#111111';
+    if (!('fxCrackSeed' in vals)) $('fxCrackSeed').value = 1;
+    if (!('fxBurr' in vals)) $('fxBurr').checked = false;
+    if (!('fxBurrDirMode' in vals)) $('fxBurrDirMode').value = 'normal';
+    if (!('fxBurrAngleMin' in vals)) $('fxBurrAngleMin').value = 330;
+    else $('fxBurrAngleMin').value = fxAngle360(vals.fxBurrAngleMin, 330);
+    if (!('fxBurrAngleMax' in vals)) $('fxBurrAngleMax').value = 30;
+    else $('fxBurrAngleMax').value = fxAngle360(vals.fxBurrAngleMax, 30);
+    if (!('fxBurrLength' in vals)) $('fxBurrLength').value = 12;
+    if (!('fxBurrDensity' in vals)) $('fxBurrDensity').value = 10;
+    if (!('fxBurrThick' in vals)) $('fxBurrThick').value = 1;
+    if (!('fxBurrColor' in vals)) $('fxBurrColor').value = '#ffffff';
+    if (!('shockOn' in vals)) $('shockOn').checked = false;
+    if (!('shockSide' in vals)) $('shockSide').value = 'right';
+    if (!('shockTilt' in vals)) $('shockTilt').value = 0;
+    if (!('shockCount' in vals)) $('shockCount').value = 12;
+    if (!('shockMaxLen' in vals)) $('shockMaxLen').value = 120;
+    if (!('shockSkew' in vals)) $('shockSkew').value = 70;
+    if (!('shockJag' in vals)) $('shockJag').value = 12;
+    if (!('shockConcave' in vals)) $('shockConcave').value = 30;
+    if (!('shockBarbDist' in vals)) $('shockBarbDist').value = 100;
+    if (!('shockBarbLen' in vals)) $('shockBarbLen').value = 92;
+    if (!('shockBarbWidth' in vals)) $('shockBarbWidth').value = 100;
+    if (!('shockRough' in vals)) $('shockRough').value = 30;
+    if (!('shockLineColor' in vals)) $('shockLineColor').value = vals.borderColor || '#111111';
+    if (!('shockFillColor' in vals)) $('shockFillColor').value = vals.bgColor || '#ffffff';
+    if (!('shockLineWidth' in vals)) $('shockLineWidth').value = 3;
+    if (!('shockSeed' in vals)) $('shockSeed').value = 1;
     var nm = ($('fontFamily').value || '').replace(/^"|"$/g, '');
     customFontName = userFonts[nm] ? nm : null;
     Object.keys(syncFns).forEach(function(k){ syncFns[k](); });  // 刷新滑块数值显示
@@ -6177,7 +7138,8 @@
   var RECENT_KEY = 'btg.recentColors', RECENT_PREFIX = 'btg.recentColors.', RECENT_MAX = 8;
   var RECENT_LABELS = {                                  // 同一行成对取色器的最近色板需要标明序号
     strokeColor1: '第一渐变色', strokeColor2: '第二渐变色',
-    compGrad1: '第一渐变色', compGrad2: '第二渐变色'
+    compGrad1: '第一渐变色', compGrad2: '第二渐变色',
+    fxImpactColorFrom: '冲击起始色', fxImpactColorTo: '冲击结束色'
   };
   function recentKey(id){ return RECENT_PREFIX + id; }
   function cleanRecent(list){
@@ -6244,7 +7206,7 @@
     try { localStorage.setItem(recentKey(id), JSON.stringify(list)); } catch (e) {}
     renderRecents(id);
   }
-  ['color','color2','shadowColor','textStrokeColor','strokeColor1','strokeColor2','bgColor','borderColor','compBgColor','compGrad1','compGrad2','compSpeedColor','frameLineColor','frameFillColor','frameBgColor','frameBgColor2','frameSpeedColor'].forEach(function(id){
+  ['color','color2','shadowColor','textStrokeColor','strokeColor1','strokeColor2','fxBurrColor','fxCrackColor','fxImpactColorFrom','fxImpactColorTo','shockLineColor','shockFillColor','bgColor','borderColor','compBgColor','compGrad1','compGrad2','compSpeedColor','frameLineColor','frameFillColor','frameBgColor','frameBgColor2','frameSpeedColor'].forEach(function(id){
     var inp = document.getElementById(id);
     if (!inp) return;
     var box = document.createElement('div');
