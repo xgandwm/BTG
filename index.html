@@ -935,6 +935,10 @@
       </div>
       <div id="shockBox" style="display:none">
         <div class="row">
+          <label class="chk" style="flex:1"><input type="checkbox" id="shockBigOn" checked> 大刺</label>
+          <label class="chk" style="flex:1"><input type="checkbox" id="shockMedOn" checked> 中刺</label>
+        </div>
+        <div class="row">
           <label>方向</label>
           <select id="shockSide" style="flex:1">
             <option value="right" selected>向右侧伸刺</option>
@@ -957,6 +961,11 @@
           <span class="val" id="shockMaxLenVal">120</span>
         </div>
         <div class="row">
+          <label>独立小刺长度</label>
+          <input type="range" id="shockSmallLen" min="0" max="100" step="1" value="100" style="flex:1">
+          <span class="val" id="shockSmallLenVal">100%</span>
+        </div>
+        <div class="row">
           <label>长短偏态</label>
           <input type="range" id="shockSkew" min="0" max="100" step="1" value="70" style="flex:1">
           <span class="val" id="shockSkewVal">70%</span>
@@ -970,6 +979,11 @@
           <label>内凹程度</label>
           <input type="range" id="shockConcave" min="0" max="100" step="1" value="30" style="flex:1">
           <span class="val" id="shockConcaveVal">30%</span>
+        </div>
+        <div class="row">
+          <label>圆形扭曲</label>
+          <input type="range" id="shockArc" min="0" max="100" step="1" value="0" style="flex:1">
+          <span class="val" id="shockArcVal">0%</span>
         </div>
         <div class="row">
           <label>大刺小刺分布</label>
@@ -992,6 +1006,20 @@
           <span class="val" id="shockLineWidthVal">3.0</span>
         </div>
         <div class="row">
+          <label>线宽随机</label>
+          <input type="range" id="shockLineRand" min="0" max="100" step="1" value="35" style="flex:1">
+          <span class="val" id="shockLineRandVal">35%</span>
+        </div>
+        <div class="row">
+          <label class="chk" style="flex:1"><input type="checkbox" id="shockFillOn" checked> 填充颜色</label>
+          <label class="chk" style="flex:1"><input type="checkbox" id="shockHollowOn"> 空心线条</label>
+        </div>
+        <div class="row">
+          <label>空心内宽</label>
+          <input type="range" id="shockHollowThick" min="0" max="100" step="1" value="55" style="flex:1">
+          <span class="val" id="shockHollowThickVal">55%</span>
+        </div>
+        <div class="row">
           <label>线条颜色</label>
           <input type="color" id="shockLineColor" value="#111111">
         </div>
@@ -1010,7 +1038,102 @@
           <span class="val" id="shockSeedVal" style="flex:1">#1</span>
           <button type="button" id="btnShockRandom" class="ghost">随机一下</button>
         </div>
-        <div class="hint">开放线条，不闭合；尖刺两侧为内凹曲线，内凹程度与线条粗细可调，末端依次相连成锯齿边。刺根锚定在同一起始基线上，起止对齐、最低谷不越过起始位置，凹陷不填充。尖刺分为大、中、小三级：大刺最宽并带 9~12 根极长小刺，默认按分层均匀分布：小刺在主刺宽度区间内均匀排布，长度与末端在长度区间内均匀分层且不超过主刺尖端，并另有 2~3 根小刺更靠近主刺尖端；可调「大刺小刺分布」「大刺小刺长度」与「大刺小刺宽度」；中刺带 1~3 根较长小刺；独立小刺更细窄。小刺沿主刺内凹曲线分布使两侧呈山形，所有端点与曲线控制点均不超出所属尖刺的最高/最低边界。固定种子可复现。</div>
+        <div class="hint">开放线条，不闭合；「填充颜色」控制是否给轮廓内部上色，「空心线条」在线条中心叠白色内芯并可控制内宽。大刺、中刺可单独开关，独立小刺长度可调到 0；「圆形扭曲」让刺根与整图沿圆弧弯曲。大刺带 9~12 根极长小刺，均匀分层且有 2~3 根更靠近尖端，可调「大刺小刺分布」「大刺小刺长度」「大刺小刺宽度」；中刺带 1~3 根较长小刺；线宽随机按刺型变化，大刺、中刺更粗，独立小刺更细。刺间凹谷略越过底面但凹陷不填充；固定种子可复现。</div>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="gt">单字内凹爆炸强调框</div>
+      <div class="row">
+        <label class="chk" style="flex:1"><input type="checkbox" id="burstFrameOn"> 显示强调框</label>
+      </div>
+      <div id="burstFrameBox" style="display:none">
+        <div class="row">
+          <label>尖角数</label>
+          <input type="range" id="burstFrameCount" min="7" max="11" step="1" value="9" style="flex:1">
+          <span class="val" id="burstFrameCountVal">9</span>
+        </div>
+        <div class="row">
+          <label>外半径上限</label>
+          <input type="range" id="burstFrameOuter" min="110" max="145" step="1" value="128" style="flex:1">
+          <span class="val" id="burstFrameOuterVal">128%</span>
+        </div>
+        <div class="row">
+          <label>包裹字数</label>
+          <input type="range" id="burstFrameGroup" min="1" max="4" step="1" value="1" style="flex:1">
+          <span class="val" id="burstFrameGroupVal">1字</span>
+        </div>
+        <div class="row">
+          <label>内凹系数</label>
+          <input type="range" id="burstFrameConcave" min="0" max="100" step="1" value="80" style="flex:1">
+          <span class="val" id="burstFrameConcaveVal">80%</span>
+        </div>
+        <div class="row">
+          <label>随机样式</label>
+          <input type="hidden" id="burstFrameSeed" value="1">
+          <span class="val" id="burstFrameSeedVal" style="flex:1">#1</span>
+          <button type="button" id="btnBurstFrameRandom" class="ghost">随机一下</button>
+        </div>
+        <div class="hint">按阅读顺序每 1~4 字生成一组：以组中心为原点，框会随组的包围盒自动伸长（竖排上下、横排左右）。7~11 个尖角按角度均匀分布并小幅抖动，尖角半径在安全半径的 110%~外半径上限之间随机；相邻尖角用二次贝塞尔曲线连接，控制点位于角平分线方向且不低于安全半径，因此内凹不会压字。固定种子可复现。</div>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="gt">随机爱心</div>
+      <div class="row">
+        <label class="chk" style="flex:1"><input type="checkbox" id="heartOn"> 显示爱心</label>
+        <label class="chk" style="flex:1"><input type="checkbox" id="heartHollow"> 空心</label>
+      </div>
+      <div id="heartBox" style="display:none">
+        <div class="row">
+          <label>大小</label>
+          <input type="range" id="heartSize" min="30" max="200" step="1" value="100" style="flex:1">
+          <span class="val" id="heartSizeVal">100%</span>
+        </div>
+        <div class="row">
+          <label>随机样式</label>
+          <input type="hidden" id="heartSeed" value="1">
+          <span class="val" id="heartSeedVal" style="flex:1">#1</span>
+          <button type="button" id="btnHeartRandom" class="ghost">随机一下</button>
+        </div>
+        <div class="row">
+          <label>填充颜色</label>
+          <input type="color" id="heartFillColor" value="#ff5a78">
+        </div>
+        <div class="row">
+          <label>描边颜色</label>
+          <input type="color" id="heartStrokeColor" value="#7f1d1d">
+        </div>
+        <div class="row">
+          <label>描边粗细</label>
+          <input type="range" id="heartStrokeW" min="0" max="12" step="0.5" value="3" style="flex:1">
+          <span class="val" id="heartStrokeWVal">3.0</span>
+        </div>
+        <div class="row">
+          <label>阴影颜色</label>
+          <input type="color" id="heartShadowColor" value="#000000">
+        </div>
+        <div class="row">
+          <label>阴影模糊</label>
+          <input type="range" id="heartShadowBlur" min="0" max="40" step="1" value="0" style="flex:1">
+          <span class="val" id="heartShadowBlurVal">0</span>
+        </div>
+        <div class="row">
+          <label>阴影偏移</label>
+          <input type="range" id="heartShadowX" min="-20" max="20" step="1" value="0" style="flex:1">
+          <span class="val" id="heartShadowXVal">0</span>
+          <input type="range" id="heartShadowY" min="-20" max="20" step="1" value="0" style="flex:1">
+          <span class="val" id="heartShadowYVal">0</span>
+        </div>
+        <div class="row">
+          <label class="chk" style="flex:1"><input type="checkbox" id="heartRough"> 手绘粗糙边</label>
+        </div>
+        <div class="row">
+          <label>粗糙强度</label>
+          <input type="range" id="heartRoughAmt" min="0" max="100" step="1" value="35" style="flex:1">
+          <span class="val" id="heartRoughAmtVal">35%</span>
+        </div>
+        <div class="hint">固定爱心的“左瓣、右瓣、顶部凹口、底部尖端”拓扑，用 4 段三次贝塞尔连接；左右瓣宽高、凹口偏移与深度、尖端偏移、整体胖瘦及轻微旋转均由种子随机，控制柄仅在小范围内抖动，保持凹口与尖角且不自交。空心时只保留描边；手绘粗糙边可叠加细微抖动。</div>
       </div>
     </div>
 
@@ -1605,10 +1728,14 @@
       tailShape: str('tailShape'),
       tailCurl: num('tailCurl') / 100,
       shockOn: chk('shockOn'),
+      shockBigOn: chk('shockBigOn'),
+      shockMedOn: chk('shockMedOn'),
       shockSide: str('shockSide'),
       shockTilt: num('shockTilt'),
       shockCount: num('shockCount'),
       shockMaxLen: num('shockMaxLen'),
+      shockSmallLen: num('shockSmallLen'),
+      shockArc: num('shockArc'),
       shockSkew: num('shockSkew'),
       shockJag: num('shockJag'),
       shockConcave: num('shockConcave'),
@@ -1619,7 +1746,30 @@
       shockLineColor: str('shockLineColor'),
       shockFillColor: str('shockFillColor'),
       shockLineWidth: num('shockLineWidth'),
-      shockSeed: num('shockSeed')
+      shockLineRand: num('shockLineRand'),
+      shockFillOn: chk('shockFillOn'),
+      shockHollowOn: chk('shockHollowOn'),
+      shockHollowThick: num('shockHollowThick'),
+      shockSeed: num('shockSeed'),
+      burstFrameOn: chk('burstFrameOn'),
+      burstFrameCount: num('burstFrameCount'),
+      burstFrameOuter: num('burstFrameOuter'),
+      burstFrameGroup: num('burstFrameGroup'),
+      burstFrameConcave: num('burstFrameConcave'),
+      burstFrameSeed: num('burstFrameSeed'),
+      heartOn: chk('heartOn'),
+      heartHollow: chk('heartHollow'),
+      heartRough: chk('heartRough'),
+      heartSize: num('heartSize'),
+      heartSeed: num('heartSeed'),
+      heartFillColor: str('heartFillColor'),
+      heartStrokeColor: str('heartStrokeColor'),
+      heartStrokeW: num('heartStrokeW'),
+      heartShadowColor: str('heartShadowColor'),
+      heartShadowBlur: num('heartShadowBlur'),
+      heartShadowX: num('heartShadowX'),
+      heartShadowY: num('heartShadowY'),
+      heartRoughAmt: num('heartRoughAmt')
     };
   }
 
@@ -2452,23 +2602,32 @@
     var maxLen = fxClamp(s.shockMaxLen, 20, 300, 120);
     var skew = fxClamp(s.shockSkew, 0, 100, 70) / 100;
     var jag = fxClamp(s.shockJag, 0, 40, 12);
+    var bigOn = s.shockBigOn === undefined ? true : !!s.shockBigOn;
+    var medOn = s.shockMedOn === undefined ? true : !!s.shockMedOn;
     var concave = fxClamp(s.shockConcave, 0, 100, 30) / 100;
+    var smallScale = fxClamp(s.shockSmallLen, 0, 100, 100) / 100; // 独立小刺长度：0 时不向外伸出
+    var arc = fxClamp(s.shockArc, 0, 100, 0) / 100;              // 圆形扭曲：0 为平直底面
     var barbDist = fxClamp(s.shockBarbDist, 0, 100, 100) / 100;   // 大刺小刺分布：1=均匀分层，0=随机
     var barbLen = fxClamp(s.shockBarbLen, 10, 98, 92) / 100;     // 大刺小刺长度：末端最远可达主刺长度的比例
     var barbWidth = fxClamp(s.shockBarbWidth, 30, 160, 100) / 100; // 大刺小刺宽度：每根小刺根部在刺边上的宽窄
     var lineW = fxClamp(s.shockLineWidth, 0.5, 12, 3);
+    var lineRand = fxClamp(s.shockLineRand, 0, 100, 35) / 100;   // 线宽随机幅度
+    var fillOn = s.shockFillOn === undefined ? true : !!s.shockFillOn;
+    var hollowOn = !!s.shockHollowOn;                             // 空心线条：白色内芯
+    var hollowThick = fxClamp(s.shockHollowThick, 0, 100, 55) / 100;
     var rough = fxClamp(s.shockRough, 0, 100, 30) / 100;
-    var rnd = mulberry32(Math.round(fxClamp(s.shockSeed, 1, 10000, 1)));
+    var seed = Math.round(fxClamp(s.shockSeed, 1, 10000, 1));
+    var rnd = mulberry32(seed);
     var spanH = Math.max(box.h * 0.9, maxLen * 1.6);
 
     var baseX = -side * jag * .6;                  // 所有刺根锚定在同一条基线，起止对齐
-    var longIdx = [], nLong = rnd() < .5 ? 1 : 2;
+    var longIdx = [], nLong = bigOn ? (rnd() < .5 ? 1 : 2) : 0;
     while (longIdx.length < nLong){
       var li = Math.floor(rnd() * count);
       if (longIdx.indexOf(li) < 0) longIdx.push(li);
     }
     var nMedMax = Math.min(4, Math.max(0, count - longIdx.length - 1));
-    var nMed = nMedMax <= 0 ? 0 : Math.min(nMedMax, 2 + Math.floor(rnd() * 3));
+    var nMed = (medOn && nMedMax > 0) ? Math.min(nMedMax, 2 + Math.floor(rnd() * 3)) : 0;
     var medIdx = [];
     while (medIdx.length < nMed){
       var mi = Math.floor(rnd() * count);
@@ -2482,11 +2641,12 @@
       if (isBig) factor = .82 + rnd() * .18;       // 大刺
       else if (isMedium) factor = .42 + rnd() * .22; // 中刺
       else factor = Math.min(.34, Math.pow(rnd(), 1 + skew * 4)); // 小刺普遍较短
-      var L = maxLen * (.06 + .94 * factor);
+      var smallScaleHere = isBig || isMedium ? 1 : smallScale;
+      var L = maxLen * (.06 + .94 * factor) * smallScaleHere;
       var baseW = L * (isBig ? (.09 + rnd() * .06) : isMedium ? (.05 + rnd() * .04) : (.005 + rnd() * .025));
       var bend = (rnd() - .5) * L * (.12 + rough * .3);
       var wob = (rnd() - .5) * rough * 5;
-      var outX = jag * (.6 + rnd() * .35);
+      var outX = jag * (.6 + rnd() * .35) * smallScaleHere;
       var weight = .35 + .65 * (L / maxLen);       // 越长根部区间越宽
       if (isBig) weight *= 3;                      // 大刺最宽，容得下大量小刺
       else if (isMedium) weight *= 1.6;            // 中刺次宽，容得下少量小刺
@@ -2648,45 +2808,265 @@
     var fillColor = s.shockFillColor || s.bgColor || '#ffffff';
     ctx.save();
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-    var start = T(roots[0]);
+    var arcSpan = arc > 0 ? arc * 1.6 : 0;
+    var arcR = arc > 0 ? spanH / arcSpan : 0;
+    function warp(p){                               // 把平直底面与整图映射到圆弧法线方向
+      if (arc <= 0) return p;
+      var ang = p.y / arcR;
+      var d = side * (p.x - baseX);
+      return { x: baseX - side * arcR + side * (arcR + d) * Math.cos(ang),
+               y: (arcR + d) * Math.sin(ang) };
+    }
+    var start = T(warp(roots[0]));
     function clampToBase(p){                        // 填充时把越过底面以下的凹谷压回平直底面
       if (side * (p.x - baseX) < 0) return { x: baseX, y: p.y };
       return p;
+    }
+    function segInfo(sp, a, b, flat, q){
+      var from = flat ? clampToBase(a) : a, to = flat ? clampToBase(b) : b;
+      var segLen = Math.hypot(to.x - from.x, to.y - from.y);
+      var isBarbSeg = a.barb || b.barb;                // 极长小刺保持直边，避免细长三角形自交
+      var segConcave = isBarbSeg ? 0 : concave;
+      var cx0 = (from.x + to.x) / 2 - side * segLen * segConcave;
+      if (side * (cx0 - baseX) < 0) cx0 = baseX;       // 内凹控制点不越过起始基线
+      var wob = isBarbSeg ? 0 : sp.wob * (q % 2 ? -1 : 1);
+      var ctrlY = (from.y + to.y) / 2 + wob;
+      var segLoY = Math.min(from.y, to.y), segHiY = Math.max(from.y, to.y);
+      ctrlY = Math.max(segLoY, Math.min(segHiY, ctrlY)); // 控制点限制在两端点高度之间，避免自交和越界
+      return { from: T(warp(from)), ctrl: T(warp({ x: cx0, y: ctrlY })), to: T(warp(to)) };
     }
     function traceOpen(flat){
       ctx.moveTo(start.x, start.y);
       for (var k = 0; k < count; k++){
         var sp = spikes[k], nd = sp.nodes;
         for (var q = 0; q < nd.length - 1; q++){
-          var from = flat ? clampToBase(nd[q]) : nd[q];
-          var to = flat ? clampToBase(nd[q + 1]) : nd[q + 1];
-          var segLen = Math.hypot(to.x - from.x, to.y - from.y);
-          var isBarbSeg = from.barb || to.barb;          // 极长小刺保持直边，避免细长三角形自交
-          var segConcave = isBarbSeg ? 0 : concave;
-          var cx0 = (from.x + to.x) / 2 - side * segLen * segConcave;
-          if (side * (cx0 - baseX) < 0) cx0 = baseX;   // 内凹控制点不越过起始基线
-          var wob = isBarbSeg ? 0 : sp.wob * (q % 2 ? -1 : 1);
-          var ctrlY = (from.y + to.y) / 2 + wob;
-          var segLoY = Math.min(from.y, to.y), segHiY = Math.max(from.y, to.y);
-          ctrlY = Math.max(segLoY, Math.min(segHiY, ctrlY)); // 控制点限制在两端点高度之间，避免自交和越界
-          var ctrl = T({ x: cx0, y: ctrlY });
-          var toP = T(to);
-          ctx.quadraticCurveTo(ctrl.x, ctrl.y, toP.x, toP.y);
+          var seg = segInfo(sp, nd[q], nd[q + 1], flat, q);
+          ctx.quadraticCurveTo(seg.ctrl.x, seg.ctrl.y, seg.to.x, seg.to.y);
         }
       }
     }
-    ctx.beginPath();                               // 填充：凹谷压回平直底面，底面以下不填色
-    traceOpen(true);
-    ctx.lineTo(start.x, start.y);
-    ctx.closePath();
-    ctx.fillStyle = fillColor;
-    ctx.fill();
-    ctx.beginPath();                               // 描边：保留完整开放轮廓，刺间凹谷略越过底面
-    traceOpen(false);
+    if (fillOn){                                   // 填充：凹谷压回底面，底面以下不填色；底面随整图沿圆弧闭合
+      ctx.beginPath();
+      traceOpen(true);
+      for (var t = 1; t <= 16; t++){                 // 沿扭曲后的底面回到起点，避免圆弧底面被直线切掉
+        var by = roots[count].y + (roots[0].y - roots[count].y) * t / 16;
+        var bp = T(warp({ x: baseX, y: by }));
+        ctx.lineTo(bp.x, bp.y);
+      }
+      ctx.closePath();
+      ctx.fillStyle = fillColor;
+      ctx.fill();
+    }
+    // 描边：保留刺间凹谷，线宽按刺型分级并加入确定性随机变化
     ctx.strokeStyle = lineColor;
-    ctx.lineWidth = lineW;
-    ctx.stroke();
+    for (var k = 0; k < count; k++){
+      var sp = spikes[k], nd = sp.nodes;
+      var baseLineW = lineW * (sp.isBig ? 1.7 : sp.isMedium ? 1.25 : .6);
+      for (var q = 0; q < nd.length - 1; q++){
+        var seg = segInfo(sp, nd[q], nd[q + 1], false, q);
+        var jitter = (fxHash(k * 37 + q, 1, seed) - .5) * 1.6 * lineRand;
+        var outerW = Math.max(.2, baseLineW * (1 + jitter));
+        ctx.lineWidth = outerW;
+        ctx.beginPath();
+        ctx.moveTo(seg.from.x, seg.from.y);
+        ctx.quadraticCurveTo(seg.ctrl.x, seg.ctrl.y, seg.to.x, seg.to.y);
+        ctx.stroke();
+        if (hollowOn && hollowThick > 0){            // 白色内芯形成空心线，宽度相对每段外线
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = Math.min(outerW * .92, outerW * hollowThick);
+          ctx.stroke();
+          ctx.strokeStyle = lineColor;
+        }
+      }
+    }
     ctx.restore();
+  }
+
+  // 单字内凹爆炸强调框：尖角按角度均分并小幅抖动，边线为向心内凹的二次贝塞尔曲线
+  function burstFrameGeom(o){
+    o = o || {};
+    var n = Math.round(fxClamp(o.count, 7, 11, 9));
+    var safeR = Math.max(1, fxClamp(o.safeR, 1, 100000, 20));
+    var outerLo = fxClamp(o.outerLo, 1.01, 3, 1.1);
+    var outerHi = Math.max(outerLo, fxClamp(o.outerHi, outerLo, 3, 1.45));
+    var concave = fxClamp(o.concave, 0, 1, .8);
+    var jitter = fxClamp(o.jitter, 0, .45, .22);
+    var seed = Math.round(fxClamp(o.seed, 1, 100000, 1));
+    var center = o.center || { x:0, y:0 };
+    var stretchX = fxClamp(o.stretchX, .2, 8, 1), stretchY = fxClamp(o.stretchY, .2, 8, 1);
+    var rnd = mulberry32(seed);
+    var step = Math.PI * 2 / n;
+    var start = typeof o.startAngle === 'number' ? o.startAngle : -Math.PI / 2;
+    var tips = [], controls = [], i;
+    for (i = 0; i < n; i++){
+      var a = start + (i + (rnd() - .5) * jitter) * step;
+      var r = safeR * (outerLo + rnd() * (outerHi - outerLo));
+      var ux = Math.cos(a) * r, uy = Math.sin(a) * r;
+      tips.push({ ux:ux, uy:uy, x:center.x + ux * stretchX, y:center.y + uy * stretchY, a:a, r:r });
+    }
+    for (i = 0; i < n; i++){
+      var cur = tips[i], nxt = tips[(i + 1) % n];
+      var a2 = (i === n - 1 ? nxt.a + Math.PI * 2 : nxt.a);
+      var midA = (cur.a + a2) / 2;
+      var chordR = (cur.r + nxt.r) / 2 * Math.cos((a2 - cur.a) / 2);
+      var innerR = safeR * (1 + rnd() * .08);           // 角平分线方向上 1.00~1.08 倍安全半径
+      var ctrlR = chordR + (innerR - chordR) * concave; // 系数 0 时接近直边，1 时最深内凹
+      var minCtrlR = Math.max(safeR, 2 * safeR - chordR); // 保证曲线中点也不进入安全半径内
+      var maxCtrlR = Math.min(safeR * 1.08, Math.min(cur.r, nxt.r) * .98);
+      ctrlR = Math.max(minCtrlR, Math.min(ctrlR, maxCtrlR));
+      var uxC = Math.cos(midA) * ctrlR, uyC = Math.sin(midA) * ctrlR;
+      for (var it = 0; it < 8; it++){                  // 逐点校验曲线，必要时抬升控制点避免压字
+        var minF = Infinity;
+        for (var s = 1; s < 20; s++){
+          var u = s / 20, v = 1 - u;
+          var px = v * v * cur.ux + 2 * v * u * uxC + u * u * nxt.ux;
+          var py = v * v * cur.uy + 2 * v * u * uyC + u * u * nxt.uy;
+          minF = Math.min(minF, Math.hypot(px, py) / safeR);
+        }
+        if (minF >= 1 || ctrlR >= maxCtrlR) break;
+        ctrlR = Math.min(maxCtrlR, ctrlR + (1 - minF) * safeR * 2.5);
+        uxC = Math.cos(midA) * ctrlR; uyC = Math.sin(midA) * ctrlR;
+      }
+      controls.push({ ux:uxC, uy:uyC, x:center.x + uxC * stretchX, y:center.y + uyC * stretchY,
+                      a:midA, r:ctrlR });
+    }
+    return { n:n, safeR:safeR, center:center, stretchX:stretchX, stretchY:stretchY,
+             tips:tips, controls:controls };
+  }
+  function burstFrameCanvasPath(ctx, o){              // 把强调框轨迹写入 Canvas 路径（闭合）
+    var gm = burstFrameGeom(o), i, p;
+    ctx.beginPath();
+    ctx.moveTo(gm.tips[0].x, gm.tips[0].y);
+    for (i = 0; i < gm.n; i++){
+      p = gm.tips[(i + 1) % gm.n];
+      ctx.quadraticCurveTo(gm.controls[i].x, gm.controls[i].y, p.x, p.y);
+    }
+    ctx.closePath();
+    return gm;
+  }
+  function burstFrameSvgPath(o){                      // 生成等价的 SVG path 字符串
+    var gm = burstFrameGeom(o), d = [], i, p;
+    function f(v){ return String(+v.toFixed(2)); }
+    d.push('M' + f(gm.tips[0].x) + ' ' + f(gm.tips[0].y));
+    for (i = 0; i < gm.n; i++){
+      p = gm.tips[(i + 1) % gm.n];
+      d.push('Q' + f(gm.controls[i].x) + ' ' + f(gm.controls[i].y) + ' ' + f(p.x) + ' ' + f(p.y));
+    }
+    d.push('Z');
+    return d.join(' ');
+  }
+  if (typeof window !== 'undefined'){
+    window.BurstFrame = { geom: burstFrameGeom, canvasPath: burstFrameCanvasPath, svgPath: burstFrameSvgPath };
+  }
+
+  // 随机爱心：固定“左瓣/右瓣/顶部凹口/底部尖端”拓扑，4 段三次贝塞尔闭合
+  function heartGeom(o){
+    o = o || {};
+    var seed = Math.round(fxClamp(o.seed, 1, 100000, 1));
+    var rnd = mulberry32(seed);
+    var center = o.center || { x:0, y:0 };
+    var scale = Math.max(1, fxClamp(o.size, 1, 10000, 100));
+    var rough = !!o.rough, roughAmt = fxClamp(o.roughAmt, 0, 100, 35) / 100;
+    function lobe(){ return .78 + rnd() * .34; }       // 左右瓣宽高 0.78~1.12
+    var lw = lobe(), rw = lobe(), lh = lobe(), rh = lobe();
+    var fat = .86 + rnd() * .28, slim = .95 + rnd() * .10; // 整体胖瘦
+    var notchX = (rnd() - .5) * .24;
+    var notchY = -.58 + (.08 + rnd() * .14);          // 顶部凹口：低于两瓣顶部
+    var tipX = (rnd() - .5) * .24, tipY = 1 + (rnd() - .5) * .08;
+    var rot = (rnd() - .5) * 24 * Math.PI / 180;       // 轻微旋转 -12°~12°
+    function j(){ return (rnd() - .5) * .24; }         // 控制柄 ±0.12 抖动
+    var N = { x:notchX * fat, y:notchY * slim };
+    var R = { x:.85 * rw * fat, y:-.72 * rh * slim };
+    var B = { x:tipX * fat, y:tipY * slim };
+    var L = { x:-.85 * lw * fat, y:-.72 * lh * slim };
+    N.y = Math.max(N.y, Math.min(R.y, L.y) + .06 * slim); // 凹口始终低于两瓣顶部
+    var segs = [
+      { p0:N, c1:{ x:N.x + .30 * rw * fat + j(), y:-1.02 * rh * slim + j() },
+              c2:{ x:R.x + .10 * fat + j(), y:R.y - .26 * rh * slim + j() }, p1:R },
+      { p0:R, c1:{ x:R.x + .28 * fat + j(), y:R.y + .16 * slim + j() },
+              c2:{ x:B.x + .42 * fat + j(), y:B.y - .22 * slim + j() }, p1:B },
+      { p0:B, c1:{ x:B.x - .42 * fat + j(), y:B.y - .22 * slim + j() },
+              c2:{ x:L.x - .28 * fat + j(), y:L.y + .16 * slim + j() }, p1:L },
+      { p0:L, c1:{ x:L.x - .10 * fat + j(), y:L.y - .26 * lh * slim + j() },
+              c2:{ x:N.x - .30 * lw * fat + j(), y:-1.02 * lh * slim + j() }, p1:N }
+    ];
+    var cs = Math.cos(rot), sn = Math.sin(rot);
+    function map(p){
+      var x = p.x * scale, y = p.y * scale;
+      return { x:center.x + x * cs - y * sn, y:center.y + x * sn + y * cs };
+    }
+    segs.forEach(function(s){
+      s.p0 = map(s.p0); s.c1 = map(s.c1); s.c2 = map(s.c2); s.p1 = map(s.p1);
+    });
+    var samples = [];
+    if (rough && roughAmt > 0){
+      var amp = scale * .018 * roughAmt;
+      segs.forEach(function(s, si){
+        for (var k = 0; k < 12; k++){
+          var t = k / 12, v = 1 - t;
+          var x = v*v*v*s.p0.x + 3*v*v*t*s.c1.x + 3*v*t*t*s.c2.x + t*t*t*s.p1.x;
+          var y = v*v*v*s.p0.y + 3*v*v*t*s.c1.y + 3*v*t*t*s.c2.y + t*t*t*s.p1.y;
+          var dx = 3*v*v*(s.c1.x-s.p0.x) + 6*v*t*(s.c2.x-s.c1.x) + 3*t*t*(s.p1.x-s.c2.x);
+          var dy = 3*v*v*(s.c1.y-s.p0.y) + 6*v*t*(s.c2.y-s.c1.y) + 3*t*t*(s.p1.y-s.c2.y);
+          var len = Math.hypot(dx, dy) || 1;
+          var off = k === 0 ? 0 : (fxHash(si * 31 + k, 3, seed) - .5) * 2 * amp;
+          samples.push({ x:x - dy / len * off, y:y + dx / len * off });
+        }
+      });
+    }
+    return { seed:seed, center:center, scale:scale, rotation:rot, segs:segs, samples:samples };
+  }
+  function heartCanvasPath(ctx, o){                    // 写入 Canvas 路径并闭合
+    var gm = heartGeom(o), i;
+    ctx.beginPath();
+    if (gm.samples.length){
+      ctx.moveTo(gm.samples[0].x, gm.samples[0].y);
+      for (i = 1; i < gm.samples.length; i++) ctx.lineTo(gm.samples[i].x, gm.samples[i].y);
+    } else {
+      ctx.moveTo(gm.segs[0].p0.x, gm.segs[0].p0.y);
+      for (i = 0; i < gm.segs.length; i++){
+        var s = gm.segs[i];
+        ctx.bezierCurveTo(s.c1.x, s.c1.y, s.c2.x, s.c2.y, s.p1.x, s.p1.y);
+      }
+    }
+    ctx.closePath();
+    return gm;
+  }
+  function drawHeart(ctx, o){                          // 通用 Canvas 绘制函数（支持种子复现）
+    var gm = heartCanvasPath(ctx, o);
+    ctx.save();
+    if (o.shadowColor && (o.shadowBlur || o.shadowX || o.shadowY)){
+      ctx.shadowColor = o.shadowColor;
+      ctx.shadowBlur = o.shadowBlur || 0;
+      ctx.shadowOffsetX = o.shadowX || 0;
+      ctx.shadowOffsetY = o.shadowY || 0;
+    }
+    if (!o.hollow){ ctx.fillStyle = o.fillColor || '#ff5a78'; ctx.fill(); }
+    if (o.strokeW > 0){
+      ctx.strokeStyle = o.strokeColor || '#7f1d1d';
+      ctx.lineWidth = o.strokeW;
+      ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      ctx.stroke();
+    }
+    ctx.restore();
+    return gm;
+  }
+  function drawHeartLayer(ctx, s, g){                  // 应用内：在文字框中心绘制爱心层
+    if (!s.heartOn) return;
+    var box = g.box;
+    var size = Math.min(box.w / 2.4, box.h / 2.2) * fxClamp(s.heartSize, 30, 200, 100) / 100;
+    drawHeart(ctx, {
+      center:{ x:box.x + box.w / 2, y:box.y + box.h / 2 }, size:size,
+      seed:Math.round(fxClamp(s.heartSeed, 1, 10000, 1)),
+      hollow:!!s.heartHollow, fillColor:s.heartFillColor || '#ff5a78',
+      strokeColor:s.heartStrokeColor || '#7f1d1d', strokeW:fxClamp(s.heartStrokeW, 0, 12, 3),
+      shadowColor:s.heartShadowColor || '#000000', shadowBlur:fxClamp(s.heartShadowBlur, 0, 40, 0),
+      shadowX:fxClamp(s.heartShadowX, -20, 20, 0), shadowY:fxClamp(s.heartShadowY, -20, 20, 0),
+      rough:!!s.heartRough, roughAmt:fxClamp(s.heartRoughAmt, 0, 100, 35)
+    });
+  }
+  if (typeof window !== 'undefined'){
+    window.RandomHeart = { geom:heartGeom, canvasPath:heartCanvasPath, draw:drawHeart };
   }
 
   // 竖排时需旋转的标点：句读点、括号、引号、破折号/省略号/间隔号，以及常见半角标点
@@ -2703,6 +3083,7 @@
     if (!textOnly){                                // textOnly：连框导入时只出文字，边框交给联合边框层
       frameFill(ctx, s, g);
       frameStroke(ctx, s, g);
+      drawHeartLayer(ctx, s, g);
       drawShockSpikes(ctx, s, g);
     }
     drawText(ctx, s, g);
@@ -3070,6 +3451,41 @@
         c2: s.fxImpactColorTo || '#e11d48'
       };
     }
+    var burstFrame = null;                            // 单字/多字内凹爆炸强调框
+    if (s.burstFrameOn){
+      burstFrame = {
+        count: Math.round(fxClamp(s.burstFrameCount, 7, 11, 9)),
+        outerHi: fxClamp(s.burstFrameOuter, 110, 145, 128) / 100,
+        group: Math.round(fxClamp(s.burstFrameGroup, 1, 4, 1)),
+        concave: fxClamp(s.burstFrameConcave, 0, 100, 80) / 100,
+        seed: Math.round(fxClamp(s.burstFrameSeed, 1, 10000, 1)),
+        color: s.borderColor || '#111111',
+        width: Math.max(1, Math.min(6, fs * .055))
+      };
+    }
+    function burstFrameForGroup(items){               // items: [{ ch, cx, cy, gw }]
+      if (!burstFrame || !items.length) return;
+      var minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      items.forEach(function(it){
+        minX = Math.min(minX, it.cx - it.gw / 2); maxX = Math.max(maxX, it.cx + it.gw / 2);
+        minY = Math.min(minY, it.cy - fs / 2);   maxY = Math.max(maxY, it.cy + fs / 2);
+      });
+      var w = Math.max(1, maxX - minX), h = Math.max(1, maxY - minY);
+      var sx = h > w ? 1 : w / h, sy = h > w ? h / w : 1; // 沿组包围盒长轴伸长
+      var safeR = Math.hypot(w / (2 * sx), h / (2 * sy));
+      var seed = burstFrame.seed + (items[0].ch.charCodeAt(0) || 0) * 17
+              + Math.round(minX * 3) + Math.round(minY * 5);
+      seed = ((seed % 10000) + 10000) % 10000 + 1;
+      ctx.save();
+      ctx.strokeStyle = burstFrame.color;
+      ctx.lineWidth = burstFrame.width;
+      ctx.lineJoin = 'round';
+      burstFrameCanvasPath(ctx, { center:{ x:(minX + maxX) / 2, y:(minY + maxY) / 2 },
+        safeR:safeR, stretchX:sx, stretchY:sy, count:burstFrame.count,
+        outerLo:1.1, outerHi:burstFrame.outerHi, concave:burstFrame.concave, seed:seed });
+      ctx.stroke();
+      ctx.restore();
+    }
     function paintImpact(ch, x, y){
       if (!impact) return;
       ctx.save();
@@ -3127,6 +3543,15 @@
     }
 
     var lo = g.lo;
+    function paintItem(it, x, y, gw){
+      if (s.rotatePunct && ROT_PUNCT.test(it.ch)){
+        var off = Math.min(s.fontSize * .24, Math.max(0, (lo.step - s.fontSize) * .5));
+        paintGlyphRotated(it.ch, x + off, y - off, gw);
+      } else {
+        paintGlyph(it.ch, x, y, gw);
+      }
+    }
+    var groupSize = burstFrame ? burstFrame.group : 1;
     if (s.direction === 'vertical'){
       var mainLen = lo.mainLen;
       var startX = s.alignH === 'left' ? ox :
@@ -3141,19 +3566,19 @@
         var startY = s.alignV === 'top' ? oy :
                      s.alignV === 'bottom' ? oy + g.ch - blk.size :
                      oy + (g.ch - blk.size) / 2;
-        var y = startY;
+        var y = startY, colItems = [];
         for (var j = 0; j < blk.chars.length; j++){
           var it = blk.chars[j];
-          var cy = y + (it.adv - s.letterSpacing) / 2;
-          var gw = charWidth(it.ch);
-          if (s.rotatePunct && ROT_PUNCT.test(it.ch)){
-            // 顺时针旋转 90°，并把字形移到所在字格的右上象限（竖排标点位置），且保证不越出列宽
-            var off = Math.min(s.fontSize * 0.24, Math.max(0, (lo.step - s.fontSize) * 0.5));
-            paintGlyphRotated(it.ch, cx + off, cy - off, gw);
-          } else {
-            paintGlyph(it.ch, cx, cy, gw);
-          }
+          colItems.push({ ch:it.ch, cx:cx, cy:y + (it.adv - s.letterSpacing) / 2, gw:charWidth(it.ch) });
           y += it.adv;
+        }
+        for (var gs = 0; gs < colItems.length; gs += groupSize){
+          var groupItems = colItems.slice(gs, gs + groupSize);
+          burstFrameForGroup(groupItems);
+          for (var q = 0; q < groupItems.length; q++){
+            var item = groupItems[q];
+            paintItem(item, item.cx, item.cy, item.gw);
+          }
         }
       }
     } else {
@@ -3166,11 +3591,19 @@
                  s.alignH === 'right' ? ox + g.cw - line.size :
                  ox + (g.cw - line.size) / 2;
         var cyy = startY2 + lo.step / 2;
-        var x = lx;
+        var x = lx, rowItems = [];
         for (var t = 0; t < line.chars.length; t++){
           var c = line.chars[t];
-          paintGlyph(c.ch, x + (c.adv - s.letterSpacing) / 2, cyy, charWidth(c.ch));
+          rowItems.push({ ch:c.ch, cx:x + (c.adv - s.letterSpacing) / 2, cy:cyy, gw:charWidth(c.ch) });
           x += c.adv;
+        }
+        for (var gs = 0; gs < rowItems.length; gs += groupSize){
+          var groupItems = rowItems.slice(gs, gs + groupSize);
+          burstFrameForGroup(groupItems);
+          for (var q = 0; q < groupItems.length; q++){
+            var item = groupItems[q];
+            paintItem(item, item.cx, item.cy, item.gw);
+          }
         }
         startY2 += line.chars.length === 0 ? lo.step * 0.6 : lo.step;
       }
@@ -3321,6 +3754,7 @@
     // 文字最上层
     items.forEach(function(it){
       ctx.save(); ctx.translate(it.fx, it.fy);
+      drawHeartLayer(ctx, it.s, it.g);
       if (it.s.shockOn) drawShockSpikes(ctx, it.s, it.g);
       drawText(ctx, it.s, it.g);
       ctx.restore();
@@ -3385,10 +3819,14 @@
     if (!('fxBurrThick' in st)) $('fxBurrThick').value = 1;
     if (!('fxBurrColor' in st)) $('fxBurrColor').value = '#ffffff';
     if (!('shockOn' in st)) $('shockOn').checked = false;
+    if (!('shockBigOn' in st)) $('shockBigOn').checked = true;
+    if (!('shockMedOn' in st)) $('shockMedOn').checked = true;
     if (!('shockSide' in st)) $('shockSide').value = 'right';
     if (!('shockTilt' in st)) $('shockTilt').value = 0;
     if (!('shockCount' in st)) $('shockCount').value = 12;
     if (!('shockMaxLen' in st)) $('shockMaxLen').value = 120;
+    if (!('shockSmallLen' in st)) $('shockSmallLen').value = 100;
+    if (!('shockArc' in st)) $('shockArc').value = 0;
     if (!('shockSkew' in st)) $('shockSkew').value = 70;
     if (!('shockJag' in st)) $('shockJag').value = 12;
     if (!('shockConcave' in st)) $('shockConcave').value = 30;
@@ -3399,7 +3837,30 @@
     if (!('shockLineColor' in st)) $('shockLineColor').value = st.borderColor || '#111111';
     if (!('shockFillColor' in st)) $('shockFillColor').value = st.bgColor || '#ffffff';
     if (!('shockLineWidth' in st)) $('shockLineWidth').value = 3;
+    if (!('shockLineRand' in st)) $('shockLineRand').value = 35;
+    if (!('shockFillOn' in st)) $('shockFillOn').checked = true;
+    if (!('shockHollowOn' in st)) $('shockHollowOn').checked = false;
+    if (!('shockHollowThick' in st)) $('shockHollowThick').value = 55;
     if (!('shockSeed' in st)) $('shockSeed').value = 1;
+    if (!('burstFrameOn' in st)) $('burstFrameOn').checked = false;
+    if (!('burstFrameCount' in st)) $('burstFrameCount').value = 9;
+    if (!('burstFrameOuter' in st)) $('burstFrameOuter').value = 128;
+    if (!('burstFrameGroup' in st)) $('burstFrameGroup').value = 1;
+    if (!('burstFrameConcave' in st)) $('burstFrameConcave').value = 80;
+    if (!('burstFrameSeed' in st)) $('burstFrameSeed').value = 1;
+    if (!('heartOn' in st)) $('heartOn').checked = false;
+    if (!('heartHollow' in st)) $('heartHollow').checked = false;
+    if (!('heartRough' in st)) $('heartRough').checked = false;
+    if (!('heartSize' in st)) $('heartSize').value = 100;
+    if (!('heartSeed' in st)) $('heartSeed').value = 1;
+    if (!('heartFillColor' in st)) $('heartFillColor').value = '#ff5a78';
+    if (!('heartStrokeColor' in st)) $('heartStrokeColor').value = '#7f1d1d';
+    if (!('heartStrokeW' in st)) $('heartStrokeW').value = 3;
+    if (!('heartShadowColor' in st)) $('heartShadowColor').value = '#000000';
+    if (!('heartShadowBlur' in st)) $('heartShadowBlur').value = 0;
+    if (!('heartShadowX' in st)) $('heartShadowX').value = 0;
+    if (!('heartShadowY' in st)) $('heartShadowY').value = 0;
+    if (!('heartRoughAmt' in st)) $('heartRoughAmt').value = 35;
     syncFxUI();                                    // 连框切页后同步特效参数区与二选限制
     if (st.direction){
       var rs = document.getElementsByName('direction');
@@ -3802,12 +4263,21 @@
                ['tailAngle','tailAngleVal',0,'°',1],['tailLen','tailLenVal',0,'',1],
                ['tailWidth','tailWidthVal',0,'',1],['tailCurl','tailCurlVal',2,'',0.01],
                ['shockTilt','shockTiltVal',0,'°',1],['shockCount','shockCountVal',0,'',1],
-               ['shockMaxLen','shockMaxLenVal',0,'',1],['shockSkew','shockSkewVal',0,'%',1],
+               ['shockMaxLen','shockMaxLenVal',0,'',1],['shockSmallLen','shockSmallLenVal',0,'%',1],
+               ['shockArc','shockArcVal',0,'%',1],['shockSkew','shockSkewVal',0,'%',1],
                ['shockJag','shockJagVal',0,'',1],['shockConcave','shockConcaveVal',0,'%',1],
                ['shockBarbDist','shockBarbDistVal',0,'%',1],['shockBarbLen','shockBarbLenVal',0,'%',1],
               ['shockBarbWidth','shockBarbWidthVal',0,'%',1],
-               ['shockLineWidth','shockLineWidthVal',1,'',1],
+               ['shockLineWidth','shockLineWidthVal',1,'',1],['shockLineRand','shockLineRandVal',0,'%',1],
+               ['shockHollowThick','shockHollowThickVal',0,'%',1],
                ['shockRough','shockRoughVal',0,'%',1],['shockSeed','shockSeedVal',0,'#',1],
+               ['burstFrameCount','burstFrameCountVal',0,'',1],['burstFrameOuter','burstFrameOuterVal',0,'%',1],
+               ['burstFrameGroup','burstFrameGroupVal',0,'字',1],
+               ['burstFrameConcave','burstFrameConcaveVal',0,'%',1],['burstFrameSeed','burstFrameSeedVal',0,'#',1],
+               ['heartSize','heartSizeVal',0,'%',1],['heartSeed','heartSeedVal',0,'#',1],
+               ['heartStrokeW','heartStrokeWVal',1,'',1],['heartShadowBlur','heartShadowBlurVal',0,'',1],
+               ['heartShadowX','heartShadowXVal',0,'',1],['heartShadowY','heartShadowYVal',0,'',1],
+               ['heartRoughAmt','heartRoughAmtVal',0,'%',1],
                ['wobbleAmp','wobbleAmpVal',0,'%',1],['spikes','spikesVal',0,'',1],
                ['colorGradAmt','colorGradAmtVal',0,'%',1],
                ['strokeGradAmt','strokeGradAmtVal',0,'%',1],
@@ -3847,18 +4317,22 @@
   });
 
   ['text','colOrder','rotatePunct','fontFamily','fontWeight','color','shadow','shadowColor',
-   'alignH','alignV','bgTransparent','bgColor','borderColor','width','height'].forEach(function(id){
+   'alignH','alignV','bgTransparent','bgColor','borderColor','width','height',
+   'shockBigOn','shockMedOn','shockFillOn','shockHollowOn',
+   'heartHollow','heartRough'].forEach(function(id){
     $(id).addEventListener('input', render);
   });
   // Android WebView 颜色选择器常只触发 change → 取色器补 change 监听（重复触发 render 无害）
   ['color','shadowColor','bgColor','borderColor','color2','strokeColor1','strokeColor2',
    'fxBurrColor','fxCrackColor','fxImpactColorFrom','fxImpactColorTo',
-   'shockLineColor','shockFillColor'].forEach(function(id){
+   'shockLineColor','shockFillColor',
+   'heartFillColor','heartStrokeColor','heartShadowColor'].forEach(function(id){
     $(id).addEventListener('change', render);
   });
   ['textStrokeColor','color2','colorDir','strokeColor1','strokeColor2','strokeDir',
    'fxBurrColor','fxCrackColor','fxImpactColorFrom','fxImpactColorTo',
-   'shockLineColor','shockFillColor'].forEach(function(id){
+   'shockLineColor','shockFillColor',
+   'heartFillColor','heartStrokeColor','heartShadowColor'].forEach(function(id){
     $(id).addEventListener('input', render);       // 文字描边色与渐变第二色/方向实时重绘（textStrokeColor 原先漏挂）
   });
   $('colorGrad').addEventListener('change', function(){
@@ -3899,8 +4373,20 @@
     syncMultiEdit();
     render();
   });
+  $('btnBurstFrameRandom').addEventListener('click', function(){
+    $('burstFrameSeed').value = Math.floor(Math.random() * 10000) + 1;
+    if (syncFns.burstFrameSeed) syncFns.burstFrameSeed();
+    syncMultiEdit();
+    render();
+  });
+  $('btnHeartRandom').addEventListener('click', function(){
+    $('heartSeed').value = Math.floor(Math.random() * 10000) + 1;
+    if (syncFns.heartSeed) syncFns.heartSeed();
+    syncMultiEdit();
+    render();
+  });
 
-  ['tailOn','tailShape','shape','spikeDir','spikeHalf','shockOn','shockSide'].forEach(function(id){
+  ['tailOn','tailShape','shape','spikeDir','spikeHalf','shockOn','shockSide','burstFrameOn','heartOn'].forEach(function(id){
     $(id).addEventListener('change', function(){ syncMode(); render(); });
   });
 
@@ -3928,6 +4414,12 @@
     if (multi.on) syncMultiEdit();                  // 随机样式按钮不走 input/change
   });
   $('btnShockRandom').addEventListener('click', function(){
+    if (multi.on) syncMultiEdit();
+  });
+  $('btnBurstFrameRandom').addEventListener('click', function(){
+    if (multi.on) syncMultiEdit();
+  });
+  $('btnHeartRandom').addEventListener('click', function(){
     if (multi.on) syncMultiEdit();
   });
 
@@ -3992,6 +4484,8 @@
     $('strokeGradBox').style.display = $('strokeGrad').checked ? '' : 'none';
     $('frameBgGradRow').style.display = $('frameBgGrad').checked ? '' : 'none';
     $('shockBox').style.display = $('shockOn').checked ? '' : 'none';
+    $('burstFrameBox').style.display = $('burstFrameOn').checked ? '' : 'none';
+    $('heartBox').style.display = $('heartOn').checked ? '' : 'none';
     syncFxUI();                                    // 特效参数区显隐 + 最多 2 种限制，并同步最近色板
   }
   function syncFxUI(){
@@ -4081,10 +4575,14 @@
     if (!('fxBurrThick' in vals)) $('fxBurrThick').value = 1;
     if (!('fxBurrColor' in vals)) $('fxBurrColor').value = '#ffffff';
     if (!('shockOn' in vals)) $('shockOn').checked = false;
+    if (!('shockBigOn' in vals)) $('shockBigOn').checked = true;
+    if (!('shockMedOn' in vals)) $('shockMedOn').checked = true;
     if (!('shockSide' in vals)) $('shockSide').value = 'right';
     if (!('shockTilt' in vals)) $('shockTilt').value = 0;
     if (!('shockCount' in vals)) $('shockCount').value = 12;
     if (!('shockMaxLen' in vals)) $('shockMaxLen').value = 120;
+    if (!('shockSmallLen' in vals)) $('shockSmallLen').value = 100;
+    if (!('shockArc' in vals)) $('shockArc').value = 0;
     if (!('shockSkew' in vals)) $('shockSkew').value = 70;
     if (!('shockJag' in vals)) $('shockJag').value = 12;
     if (!('shockConcave' in vals)) $('shockConcave').value = 30;
@@ -4095,7 +4593,30 @@
     if (!('shockLineColor' in vals)) $('shockLineColor').value = vals.borderColor || '#111111';
     if (!('shockFillColor' in vals)) $('shockFillColor').value = vals.bgColor || '#ffffff';
     if (!('shockLineWidth' in vals)) $('shockLineWidth').value = 3;
+    if (!('shockLineRand' in vals)) $('shockLineRand').value = 35;
+    if (!('shockFillOn' in vals)) $('shockFillOn').checked = true;
+    if (!('shockHollowOn' in vals)) $('shockHollowOn').checked = false;
+    if (!('shockHollowThick' in vals)) $('shockHollowThick').value = 55;
     if (!('shockSeed' in vals)) $('shockSeed').value = 1;
+    if (!('burstFrameOn' in vals)) $('burstFrameOn').checked = false;
+    if (!('burstFrameCount' in vals)) $('burstFrameCount').value = 9;
+    if (!('burstFrameOuter' in vals)) $('burstFrameOuter').value = 128;
+    if (!('burstFrameGroup' in vals)) $('burstFrameGroup').value = 1;
+    if (!('burstFrameConcave' in vals)) $('burstFrameConcave').value = 80;
+    if (!('burstFrameSeed' in vals)) $('burstFrameSeed').value = 1;
+    if (!('heartOn' in vals)) $('heartOn').checked = false;
+    if (!('heartHollow' in vals)) $('heartHollow').checked = false;
+    if (!('heartRough' in vals)) $('heartRough').checked = false;
+    if (!('heartSize' in vals)) $('heartSize').value = 100;
+    if (!('heartSeed' in vals)) $('heartSeed').value = 1;
+    if (!('heartFillColor' in vals)) $('heartFillColor').value = '#ff5a78';
+    if (!('heartStrokeColor' in vals)) $('heartStrokeColor').value = '#7f1d1d';
+    if (!('heartStrokeW' in vals)) $('heartStrokeW').value = 3;
+    if (!('heartShadowColor' in vals)) $('heartShadowColor').value = '#000000';
+    if (!('heartShadowBlur' in vals)) $('heartShadowBlur').value = 0;
+    if (!('heartShadowX' in vals)) $('heartShadowX').value = 0;
+    if (!('heartShadowY' in vals)) $('heartShadowY').value = 0;
+    if (!('heartRoughAmt' in vals)) $('heartRoughAmt').value = 35;
     var nm = ($('fontFamily').value || '').replace(/^"|"$/g, '');
     customFontName = userFonts[nm] ? nm : null;
     Object.keys(syncFns).forEach(function(k){ syncFns[k](); });  // 刷新滑块数值显示
@@ -7206,7 +7727,7 @@
     try { localStorage.setItem(recentKey(id), JSON.stringify(list)); } catch (e) {}
     renderRecents(id);
   }
-  ['color','color2','shadowColor','textStrokeColor','strokeColor1','strokeColor2','fxBurrColor','fxCrackColor','fxImpactColorFrom','fxImpactColorTo','shockLineColor','shockFillColor','bgColor','borderColor','compBgColor','compGrad1','compGrad2','compSpeedColor','frameLineColor','frameFillColor','frameBgColor','frameBgColor2','frameSpeedColor'].forEach(function(id){
+  ['color','color2','shadowColor','textStrokeColor','strokeColor1','strokeColor2','fxBurrColor','fxCrackColor','fxImpactColorFrom','fxImpactColorTo','shockLineColor','shockFillColor','heartFillColor','heartStrokeColor','heartShadowColor','bgColor','borderColor','compBgColor','compGrad1','compGrad2','compSpeedColor','frameLineColor','frameFillColor','frameBgColor','frameBgColor2','frameSpeedColor'].forEach(function(id){
     var inp = document.getElementById(id);
     if (!inp) return;
     var box = document.createElement('div');
