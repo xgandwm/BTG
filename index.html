@@ -33,7 +33,7 @@
     margin:0; color:var(--ink); background:var(--bg);
     font:14px/1.55 "Microsoft YaHei","PingFang SC",system-ui,-apple-system,sans-serif;
   }
-  .app{display:flex; min-height:100vh}
+  .app{display:flex; min-height:100vh; min-height:100dvh}
 
   /* ---- 预览区 ---- */
   .preview{
@@ -72,7 +72,7 @@
 
   /* ---- 右侧面板 ---- */
   .panel{
-    width:352px; flex:none; padding:20px 16px 36px; overflow:auto; max-height:100vh;
+    width:352px; flex:none; padding:20px 16px 36px; overflow:auto; max-height:100vh; max-height:100dvh;
     background:var(--bg); border-left:1px solid var(--line);
   }
   .brand{display:flex; align-items:center; gap:12px; margin:2px 4px 18px}
@@ -119,6 +119,18 @@
     content:''; width:3px; height:13px; border-radius:2px;
     background:linear-gradient(var(--mint-300),var(--mint-500));
   }
+  /* 可折叠分组：点击标题收起/展开，长参数面板更快定位 */
+  .group.collapsible > .gt{cursor:pointer; user-select:none}
+  .group.collapsible > .gt::after{
+    content:'−'; margin-left:auto; font-size:14px; line-height:1; color:var(--ink-2);
+  }
+  .group.collapsible.collapsed > .gt::after{content:'+'}
+  .group.collapsible.collapsed > :not(.gt){display:none!important}
+  .sub-gt{
+    margin:11px 0 4px; padding-top:8px; border-top:1px dashed var(--line);
+    font-size:11px; font-weight:800; color:var(--ink-2); letter-spacing:.5px;
+  }
+  .sub-gt:first-of-type{margin-top:4px; padding-top:0; border-top:none}
   .row{display:flex; align-items:center; gap:10px; margin:9px 0}
   .row>label{flex:none; width:72px; color:var(--ink-2); font-size:13px}
   .row>label.chk{width:auto}   /* 勾选框说明文字按内容宽度，不被 72px 标签列挤成竖排 */
@@ -188,6 +200,7 @@
   button:hover{filter:brightness(1.05); transform:translateY(-1px)}
   button.ghost{background:var(--card); color:var(--ink); border-color:var(--line); box-shadow:none}
   button.ghost:hover{background:var(--soft)}
+  .btns button.tool-active{background:var(--mint-600); border-color:var(--mint-600); color:#fff; box-shadow:none}
   button:active{transform:translateY(1px)}
   .hint{
     font-size:12px; color:var(--ink-2); background:var(--soft);
@@ -212,9 +225,10 @@
     border-radius:10px; padding:7px 14px; font-size:13px; cursor:pointer; font-weight:700;
   }
   .topnav button.active{background:var(--mint-500); border-color:var(--mint-500); color:#fff}
+  .topnav .theme-btn{margin-left:0}
 
   /* ==================== 图片合成页 ==================== */
-  .composer{display:flex; min-height:calc(100vh - 45px)}
+  .composer{display:flex; min-height:calc(100vh - 45px); min-height:calc(100dvh - 45px)}
   body[data-view="comp"] .app{display:none}
   body[data-view="text"] .composer{display:none}
   .comp-stage{
@@ -259,6 +273,10 @@
     font-size:20px; line-height:1; color:#fff;
     background:linear-gradient(135deg,var(--mint-400),var(--mint-600));
     box-shadow:0 8px 22px -8px rgba(17,24,39,.55); cursor:pointer;
+  }
+  .tools-restore.ws-restore{                          /* 收起后第二个悬浮球：返回选择工作间 */
+    left:64px; font-size:22px;
+    background:linear-gradient(135deg,var(--mint-500),#0f766e);
   }
   .txt-prev{
     flex:none; width:140px; margin:0 auto 10px; text-align:center;
@@ -339,8 +357,9 @@
   .ws-row.active{border-color:var(--mint-500); box-shadow:0 0 0 2px rgba(16,185,129,.18)}
   .ws-actions{display:flex; gap:8px}
   .ws-actions button{flex:1}
+  .comp-drawer-head{display:none}                    /* 仅竖屏底部抽屉显示 */
   .comp-panel{
-    width:330px; flex:none; overflow-y:auto; max-height:calc(100vh - 45px);
+    width:330px; flex:none; overflow-y:auto; max-height:calc(100vh - 45px); max-height:calc(100dvh - 45px);
     background:var(--bg); border-left:1px solid var(--line); padding:14px;
   }
   .layer-row{
@@ -384,7 +403,7 @@
     .composer{flex-direction:column-reverse; min-height:0}
     /* 画布独占整屏（导航栏以下），面板折叠成悬浮按钮呼出的底部抽屉 */
     /* flex:none 关键：column 布局中 flex:1 的 flex-basis:0 会覆盖 height，导致画布区塌缩为 0 */
-    .comp-stage{flex:none; padding:10px; height:calc(100vh - 45px); position:sticky; top:45px; z-index:6; border-bottom:none}
+    .comp-stage{flex:none; padding:10px; height:calc(100vh - 45px); height:calc(100dvh - 45px); position:sticky; top:45px; z-index:6; border-bottom:none}
     .txt-prev{display:none}      /* 竖屏：文字框预览取消 */
     .comp-fab{
       display:block; position:fixed; right:14px; bottom:16px; z-index:40;
@@ -392,15 +411,36 @@
       color:#fff; background:linear-gradient(135deg,var(--mint-400),var(--mint-600));
       box-shadow:0 8px 22px -8px rgba(17,24,39,.55); cursor:pointer;
     }
+    .comp-drawer-head{
+      display:flex; align-items:center; gap:10px; position:sticky; top:0; z-index:2;
+      margin:-14px -14px 12px; padding:12px 14px 9px; background:var(--card);
+      border-bottom:1px solid var(--line); border-radius:18px 18px 0 0;
+    }
+    .comp-drawer-head .drag-handle{
+      position:absolute; top:5px; left:50%; transform:translateX(-50%);
+      width:36px; height:4px; border-radius:99px; background:var(--line);
+    }
+    .comp-drawer-head .dh-title{font-size:13px; font-weight:800; color:var(--ink)}
+    .comp-drawer-head button{
+      margin-left:auto; border:none; background:transparent; color:var(--ink-2);
+      font-size:17px; line-height:1; padding:4px 8px; border-radius:8px;
+    }
     .comp-panel{display:none}
     .comp-mask.show{display:block; position:fixed; inset:0; z-index:34; background:rgba(15,23,42,.35)}
     .comp-panel.open{
       display:block; position:fixed; left:0; right:0; bottom:0; z-index:35;
-      width:100%; max-height:72vh; overflow-y:auto; padding-top:14px; padding-bottom:24px;
+      width:100%; max-height:72vh; max-height:72dvh; overflow-y:auto; padding-top:14px; padding-bottom:24px;
       border:1px solid var(--line); border-left:none; border-right:none;
       border-radius:18px 18px 0 0;
       box-shadow:0 -12px 32px -14px rgba(17,24,39,.5);
     }
+  }
+  @media (max-width:700px){                         /* 窄屏：工具栏避开左上角悬浮球，横向滚动而非换行遮挡 */
+    .comp-tools{
+      left:118px; right:8px; transform:none; max-width:none;
+      justify-content:flex-start; flex-wrap:nowrap; overflow-x:auto;
+    }
+    .page-strip{top:60px}
   }
 </style>
 </head>
@@ -409,6 +449,7 @@
   <span class="brandmini">BTG 工具箱</span>
   <button type="button" data-view="text" class="active">文字框</button>
   <button type="button" data-view="comp">图片合成</button>
+  <button class="theme-btn" id="btnThemeTop" type="button" title="切换夜间模式" aria-label="切换夜间模式"><i></i></button>
 </nav>
 <div class="app">
   <section class="preview">
@@ -836,7 +877,7 @@
       </div>
     </div>
 
-    <div class="group">
+    <div class="group" id="frameShapeGroup">
       <div class="gt">框形状</div>
       <div class="row">
         <label>形状</label>
@@ -928,7 +969,7 @@
       <div class="hint">0°=右，90°=下，180°=左，270°=上；尾巴根部与边框连通。</div>
     </div>
 
-    <div class="group">
+    <div class="group" id="shockGroup">
       <div class="gt">单侧冲击锯齿</div>
       <div class="row">
         <label class="chk" style="flex:1"><input type="checkbox" id="shockOn"> 显示冲击锯齿</label>
@@ -1042,43 +1083,88 @@
       </div>
     </div>
 
-    <div class="group">
+    <div class="group" id="burstFrameEffectGroup">
       <div class="gt">单字内凹爆炸强调框</div>
       <div class="row">
         <label class="chk" style="flex:1"><input type="checkbox" id="burstFrameOn"> 显示强调框</label>
       </div>
       <div id="burstFrameBox" style="display:none">
+        <div class="sub-gt">填充</div>
+        <div class="row">
+          <label class="chk" style="flex:1"><input type="checkbox" id="burstFrameFillOn" checked> 填充内部</label>
+        </div>
+        <div id="burstFrameFillBox">
+          <div class="row">
+            <label>填充颜色</label>
+            <input type="color" id="burstFrameFillColor" value="#ffffff">
+          </div>
+          <div class="row">
+            <label>填充透明度</label>
+            <input type="range" id="burstFrameFillAlpha" min="0" max="100" step="1" value="100" style="flex:1">
+            <span class="val" id="burstFrameFillAlphaVal">100%</span>
+          </div>
+        </div>
+        <div class="sub-gt">线条</div>
+        <div class="row">
+          <label>线条颜色</label>
+          <input type="color" id="burstFrameLineColor" value="#111111">
+        </div>
+        <div class="row">
+          <label>线条粗细</label>
+          <input type="range" id="burstFrameStrokeW" min="0" max="12" step="0.5" value="3" style="flex:1">
+          <span class="val" id="burstFrameStrokeWVal">3.0</span>
+        </div>
+        <div class="row">
+          <label>尖角加粗</label>
+          <input type="range" id="burstFrameLineRand" min="0" max="100" step="1" value="35" style="flex:1">
+          <span class="val" id="burstFrameLineRandVal">35%</span>
+        </div>
+        <div class="sub-gt">形状</div>
         <div class="row">
           <label>尖角数</label>
-          <input type="range" id="burstFrameCount" min="7" max="11" step="1" value="9" style="flex:1">
+          <input type="range" id="burstFrameCount" min="5" max="11" step="1" value="9" style="flex:1">
           <span class="val" id="burstFrameCountVal">9</span>
         </div>
         <div class="row">
-          <label>外半径上限</label>
-          <input type="range" id="burstFrameOuter" min="110" max="145" step="1" value="128" style="flex:1">
+          <label>尖角外扩</label>
+          <input type="range" id="burstFrameOuter" min="110" max="200" step="1" value="128" style="flex:1">
           <span class="val" id="burstFrameOuterVal">128%</span>
         </div>
         <div class="row">
-          <label>包裹字数</label>
+          <label>每组字数</label>
           <input type="range" id="burstFrameGroup" min="1" max="4" step="1" value="1" style="flex:1">
           <span class="val" id="burstFrameGroupVal">1字</span>
         </div>
         <div class="row">
-          <label>内凹系数</label>
+          <label>内凹深度</label>
           <input type="range" id="burstFrameConcave" min="0" max="100" step="1" value="80" style="flex:1">
           <span class="val" id="burstFrameConcaveVal">80%</span>
         </div>
+        <div class="row">
+          <label>尖角长度</label>
+          <input type="range" id="burstFrameSpike" min="0" max="100" step="1" value="0" style="flex:1">
+          <span class="val" id="burstFrameSpikeVal">0%</span>
+        </div>
+        <div class="row">
+          <label>离字距离</label>
+          <input type="range" id="burstFramePadding" min="-60" max="120" step="1" value="0" style="flex:1">
+          <span class="val" id="burstFramePaddingVal">0%</span>
+        </div>
+        <div class="row">
+          <label class="chk" style="flex:1"><input type="checkbox" id="burstFrameSimulate"> 无字模拟延展</label>
+        </div>
+        <div class="sub-gt">随机</div>
         <div class="row">
           <label>随机样式</label>
           <input type="hidden" id="burstFrameSeed" value="1">
           <span class="val" id="burstFrameSeedVal" style="flex:1">#1</span>
           <button type="button" id="btnBurstFrameRandom" class="ghost">随机一下</button>
         </div>
-        <div class="hint">按阅读顺序每 1~4 字生成一组：以组中心为原点，框会随组的包围盒自动伸长（竖排上下、横排左右）。7~11 个尖角按角度均匀分布并小幅抖动，尖角半径在安全半径的 110%~外半径上限之间随机；相邻尖角用二次贝塞尔曲线连接，控制点位于角平分线方向且不低于安全半径，因此内凹不会压字。固定种子可复现。</div>
+        <div class="hint">按阅读顺序每 1~4 字生成一组。无文字时默认只出一个小占位框；勾选「无字模拟延展」后，会按「每组字数」与横竖排方向模拟一段文字，拉出纯内凹框（有文字时该开关不生效）。尖角外扩与尖角长度决定尖锐程度，内凹深度控制曲线凹陷，离字距离负值更靠近字、正值更远离字。固定种子可复现。</div>
       </div>
     </div>
 
-    <div class="group">
+    <div class="group" id="heartGroup">
       <div class="gt">随机爱心</div>
       <div class="row">
         <label class="chk" style="flex:1"><input type="checkbox" id="heartOn"> 显示爱心</label>
@@ -1086,9 +1172,23 @@
       </div>
       <div id="heartBox" style="display:none">
         <div class="row">
+          <label class="chk" style="flex:1"><input type="checkbox" id="heartAboveFrame"> 置于内凹框内</label>
+        </div>
+        <div class="sub-gt">形状</div>
+        <div class="row">
           <label>大小</label>
           <input type="range" id="heartSize" min="30" max="200" step="1" value="100" style="flex:1">
           <span class="val" id="heartSizeVal">100%</span>
+        </div>
+        <div class="row">
+          <label>宽度比例</label>
+          <input type="range" id="heartWidth" min="50" max="150" step="1" value="100" style="flex:1">
+          <span class="val" id="heartWidthVal">100%</span>
+        </div>
+        <div class="row">
+          <label>高度比例</label>
+          <input type="range" id="heartHeight" min="50" max="150" step="1" value="100" style="flex:1">
+          <span class="val" id="heartHeightVal">100%</span>
         </div>
         <div class="row">
           <label>随机样式</label>
@@ -1096,11 +1196,32 @@
           <span class="val" id="heartSeedVal" style="flex:1">#1</span>
           <button type="button" id="btnHeartRandom" class="ghost">随机一下</button>
         </div>
+        <div class="sub-gt">填充</div>
         <div class="row">
-          <label>填充颜色</label>
+          <label class="chk" style="flex:1"><input type="checkbox" id="heartGradient"> 渐变填充</label>
+        </div>
+        <div id="heartGradientBox">
+          <div class="row">
+            <label>终点色</label>
+            <input type="color" id="heartFillColor2" value="#ff90a8">
+          </div>
+          <div class="row">
+            <label>渐变方向</label>
+            <input type="range" id="heartGradientAngle" min="0" max="360" step="1" value="90" style="flex:1">
+            <span class="val" id="heartGradientAngleVal">90°</span>
+          </div>
+          <div class="row">
+            <label>渐变程度</label>
+            <input type="range" id="heartGradientAmount" min="0" max="100" step="1" value="100" style="flex:1">
+            <span class="val" id="heartGradientAmountVal">100%</span>
+          </div>
+        </div>
+        <div class="row" id="heartFillRow">
+          <label>填充/起点色</label>
           <input type="color" id="heartFillColor" value="#ff5a78">
         </div>
-        <div class="row">
+        <div class="sub-gt">描边</div>
+        <div class="row" id="heartStrokeColorRow">
           <label>描边颜色</label>
           <input type="color" id="heartStrokeColor" value="#7f1d1d">
         </div>
@@ -1109,6 +1230,7 @@
           <input type="range" id="heartStrokeW" min="0" max="12" step="0.5" value="3" style="flex:1">
           <span class="val" id="heartStrokeWVal">3.0</span>
         </div>
+        <div class="sub-gt">阴影</div>
         <div class="row">
           <label>阴影颜色</label>
           <input type="color" id="heartShadowColor" value="#000000">
@@ -1125,19 +1247,22 @@
           <input type="range" id="heartShadowY" min="-20" max="20" step="1" value="0" style="flex:1">
           <span class="val" id="heartShadowYVal">0</span>
         </div>
+        <div class="sub-gt">细节</div>
         <div class="row">
           <label class="chk" style="flex:1"><input type="checkbox" id="heartRough"> 手绘粗糙边</label>
         </div>
-        <div class="row">
-          <label>粗糙强度</label>
-          <input type="range" id="heartRoughAmt" min="0" max="100" step="1" value="35" style="flex:1">
-          <span class="val" id="heartRoughAmtVal">35%</span>
+        <div id="heartRoughBox">
+          <div class="row">
+            <label>粗糙强度</label>
+            <input type="range" id="heartRoughAmt" min="0" max="100" step="1" value="35" style="flex:1">
+            <span class="val" id="heartRoughAmtVal">35%</span>
+          </div>
         </div>
-        <div class="hint">固定爱心的“左瓣、右瓣、顶部凹口、底部尖端”拓扑，用 4 段三次贝塞尔连接；左右瓣宽高、凹口偏移与深度、尖端偏移、整体胖瘦及轻微旋转均由种子随机，控制柄仅在小范围内抖动，保持凹口与尖角且不自交。空心时只保留描边；手绘粗糙边可叠加细微抖动。</div>
+        <div class="hint">固定“左瓣、右瓣、顶部凹口、底部尖端”拓扑，种子随机形状。宽度/高度比例低于 100% 可更窄、更薄；渐变按起点色、终点色、方向和程度混合。空心时只保留描边；手绘粗糙边可叠加细微抖动。勾选「置于内凹框内」并同时开启内凹框，爱心会裁剪进框内并自动缩放到框内范围，框线保留在最上层，文字仍在最上层。</div>
       </div>
     </div>
 
-    <div class="group">
+    <div class="group export-group">
       <div class="gt">导出</div>
       <div class="row">
         <label>倍数</label>
@@ -1170,15 +1295,16 @@
       <button id="btnToolsHide" class="tools-toggle" type="button" title="隐藏工具栏 (快捷键 T)">×</button>
     </div>
     <div class="page-strip" id="pageStrip"></div>
-    <button id="btnToolsShow" class="tools-restore" type="button" title="显示工具栏 (快捷键 T)">⚙</button>
+    <button id="btnToolsShow" class="tools-restore" type="button" title="显示工具栏 (快捷键 T)" aria-label="显示工具栏">⚙</button>
+    <button id="btnWsRestore" class="tools-restore ws-restore" type="button" title="返回选择工作间" aria-label="返回选择工作间">⌂</button>
     <div class="comp-inner"><canvas id="cvC" width="1080" height="1520"></canvas></div>
   </section>
   <button id="btnCompFab" class="comp-fab" type="button">⚙ 面板</button>
   <div id="compToast" class="comp-toast"></div>
   <div id="compMask" class="comp-mask"></div>
-  <div id="wsModal" class="ws-modal">
+  <div id="wsModal" class="ws-modal" role="dialog" aria-modal="true" aria-labelledby="wsTitle">
     <div class="ws-card">
-      <div class="ws-title">选择工作间</div>
+      <div class="ws-title" id="wsTitle">选择工作间</div>
       <div class="hint" style="margin:0">每个工作间保存自己的多页画布与图层；新建工作间会得到一张全新画布。</div>
       <div id="wsList" class="ws-list"></div>
       <div class="ws-actions">
@@ -1188,6 +1314,11 @@
     </div>
   </div>
   <aside class="comp-panel" id="compPanel">
+    <div class="comp-drawer-head">
+      <span class="drag-handle"></span>
+      <span class="dh-title">参数面板</span>
+      <button type="button" id="btnCompPanelClose" aria-label="收起参数面板">✕</button>
+    </div>
     <div class="txt-prev"><canvas id="cvTxtPrev" width="240" height="320"></canvas><div class="tpt">当前文字框</div></div>
     <div class="group">
       <div class="gt">画布</div>
@@ -1294,12 +1425,19 @@
     <div class="group">
       <div class="gt">漫画框</div>
       <div class="btns">
-        <button id="btnFrameDraw" style="flex:1">画框</button>
+        <button id="btnFrameDraw" class="ghost" style="flex:1">多边形画框</button>
+        <button id="btnRectFrameDraw" class="ghost" style="flex:1">矩形画框</button>
+      </div>
+      <div class="btns">
         <button id="btnFrameClose" class="ghost" style="flex:1; display:none">闭合当前框</button>
         <button id="btnFrameDone" class="ghost" style="flex:1; display:none">完成画框</button>
       </div>
       <div class="btns">
         <button id="btnGridDraw" class="ghost" style="flex:1">分格画框</button>
+      </div>
+      <div class="row">
+        <label class="chk" style="flex:1"><input type="checkbox" id="frameCenterGuide" checked> 中线辅助</label>
+        <label class="chk" style="flex:1"><input type="checkbox" id="frameCenterSnap" checked> 吸附中线</label>
       </div>
       <div class="row" id="splitWRow" style="display:none">
         <label>内线宽</label>
@@ -1325,7 +1463,7 @@
         <label>框线颜色</label>
         <input type="color" id="frameLineColor" value="#000000" style="width:34px; padding:0">
       </div>
-      <div class="hint" id="frameHint">画框：第一次按下即出现第一个顶点；按住拖动时显示直线橡皮筋，拖到想要的位置松手，该处成为下一个顶点；再按下时自动从上一个顶点连出直线，逐段画完双击（或「闭合当前框」按钮）闭合。可连续画多个。选中框后上传的图片只显示在框内，出框部分被裁掉。线宽与颜色作用于选中框，未选中框时用于新画的框；0 线宽 = 纯裁剪形状无可见边线。旋转图片后框内出现缺口时，选中该框用「缺口填充」补色。</div>
+      <div class="hint" id="frameHint">矩形画框：按住拖动即可拉出矩形框，松开自动闭合；多边形画框：第一次按下即出现第一个顶点；按住拖动时显示直线橡皮筋，拖到想要的位置松手，该处成为下一个顶点；再按下时自动从上一个顶点连出直线，逐段画完双击（或「闭合当前框」按钮）闭合。可连续画多个。选中框后上传的图片只显示在框内，出框部分被裁掉。线宽与颜色作用于选中框，未选中框时用于新画的框；0 线宽 = 纯裁剪形状无可见边线。旋转图片后框内出现缺口时，选中该框用「缺口填充」补色。中线辅助显示画布横竖中线（不导出）；开启吸附中线时，画框顶点会贴到中线或中心点。</div>
       <div id="frameList"></div>
       <div class="btns" id="frameSelBtns" style="display:none">
         <button id="btnFrameDel" class="ghost" style="flex:1">删除当前框</button>
@@ -1508,7 +1646,7 @@
       </div>
     </div>
 
-    <div class="group">
+    <div class="group export-group">
       <div class="gt">导出</div>
       <div class="row">
         <label>倍率</label>
@@ -1752,17 +1890,33 @@
       shockHollowThick: num('shockHollowThick'),
       shockSeed: num('shockSeed'),
       burstFrameOn: chk('burstFrameOn'),
+      burstFrameFillOn: chk('burstFrameFillOn'),
+      burstFrameFillColor: str('burstFrameFillColor'),
+      burstFrameFillAlpha: num('burstFrameFillAlpha'),
+      burstFrameLineColor: str('burstFrameLineColor'),
+      burstFrameStrokeW: num('burstFrameStrokeW'),
+      burstFrameLineRand: num('burstFrameLineRand'),
       burstFrameCount: num('burstFrameCount'),
       burstFrameOuter: num('burstFrameOuter'),
       burstFrameGroup: num('burstFrameGroup'),
       burstFrameConcave: num('burstFrameConcave'),
+      burstFrameSpike: num('burstFrameSpike'),
+      burstFramePadding: num('burstFramePadding'),
       burstFrameSeed: num('burstFrameSeed'),
+      burstFrameSimulate: chk('burstFrameSimulate'),
       heartOn: chk('heartOn'),
       heartHollow: chk('heartHollow'),
+      heartAboveFrame: chk('heartAboveFrame'),
       heartRough: chk('heartRough'),
+      heartGradient: chk('heartGradient'),
       heartSize: num('heartSize'),
+      heartWidth: num('heartWidth'),
+      heartHeight: num('heartHeight'),
       heartSeed: num('heartSeed'),
       heartFillColor: str('heartFillColor'),
+      heartFillColor2: str('heartFillColor2'),
+      heartGradientAngle: num('heartGradientAngle'),
+      heartGradientAmount: num('heartGradientAmount'),
       heartStrokeColor: str('heartStrokeColor'),
       heartStrokeW: num('heartStrokeW'),
       heartShadowColor: str('heartShadowColor'),
@@ -2375,6 +2529,11 @@
     var bw = s.shape === 'none' ? 0 : s.borderWidth;   // 无框不描边，边框宽度也不占文字区留白
     var pad = s.padding;
     var lo, cw, ch, W, H, box, tg;
+    // 无字模拟延展：让自动尺寸按模拟文字展开，并给尖角留出可见边距
+    var simBurst = !!(s.burstFrameOn && s.burstFrameSimulate && !String(s.text || '').trim());
+    var simN = simBurst ? Math.round(fxClamp(s.burstFrameGroup, 1, 4, 1)) : 1;
+    var simFs = Math.max(1, s.fontSize || 10);
+    if (simBurst) extra += Math.ceil(simFs * 0.8 + simFs * simN * 0.45);
 
     // 椭圆/不规则/光球模式下，文字块（含内边距与边框）按 K 内接于基础椭圆
     var ell = s.shape !== 'rect' && s.shape !== 'page' && s.shape !== 'none';
@@ -2385,6 +2544,10 @@
       lo = layout(m, s, Infinity, Infinity);
       var cs = contentSize(lo, s);
       cw = cs.w; ch = cs.h;
+      if (simBurst){
+        if (s.direction === 'vertical'){ cw = simFs;        ch = simFs * simN * 1.05; }
+        else                           { cw = simFs * simN * 1.05; ch = simFs; }
+      }
       // 文字内接于缩小后的基础椭圆，轮廓峰值恰好贴住框边界，不会被画布裁掉
       // 书页模式：框 = 内容 + 边距，轮廓只向内波动，安全边距迭代收敛
       var boxW, boxH;
@@ -2885,22 +3048,28 @@
   // 单字内凹爆炸强调框：尖角按角度均分并小幅抖动，边线为向心内凹的二次贝塞尔曲线
   function burstFrameGeom(o){
     o = o || {};
-    var n = Math.round(fxClamp(o.count, 7, 11, 9));
+    var n = Math.round(fxClamp(o.count, 5, 11, 9));
     var safeR = Math.max(1, fxClamp(o.safeR, 1, 100000, 20));
     var outerLo = fxClamp(o.outerLo, 1.01, 3, 1.1);
     var outerHi = Math.max(outerLo, fxClamp(o.outerHi, outerLo, 3, 1.45));
     var concave = fxClamp(o.concave, 0, 1, .8);
+    var spike = fxClamp(o.spike, 0, 1, 0);              // 尖角延长：内凹更深且尖角更长
     var jitter = fxClamp(o.jitter, 0, .45, .22);
     var seed = Math.round(fxClamp(o.seed, 1, 100000, 1));
     var center = o.center || { x:0, y:0 };
     var stretchX = fxClamp(o.stretchX, .2, 8, 1), stretchY = fxClamp(o.stretchY, .2, 8, 1);
     var rnd = mulberry32(seed);
     var step = Math.PI * 2 / n;
+    if (n <= 6){                                         // 尖角较少时抬高下限，避免弦落入安全半径内
+      var minOuter = 1.02 / Math.cos(step * (1 + jitter) / 2);
+      outerLo = Math.max(outerLo, minOuter);
+      outerHi = Math.max(outerHi, outerLo);
+    }
     var start = typeof o.startAngle === 'number' ? o.startAngle : -Math.PI / 2;
     var tips = [], controls = [], i;
     for (i = 0; i < n; i++){
       var a = start + (i + (rnd() - .5) * jitter) * step;
-      var r = safeR * (outerLo + rnd() * (outerHi - outerLo));
+      var r = safeR * (outerLo + rnd() * (outerHi - outerLo)) * (1 + spike * .32);
       var ux = Math.cos(a) * r, uy = Math.sin(a) * r;
       tips.push({ ux:ux, uy:uy, x:center.x + ux * stretchX, y:center.y + uy * stretchY, a:a, r:r });
     }
@@ -2914,17 +3083,18 @@
       var minCtrlR = Math.max(safeR, 2 * safeR - chordR); // 保证曲线中点也不进入安全半径内
       var maxCtrlR = Math.min(safeR * 1.08, Math.min(cur.r, nxt.r) * .98);
       ctrlR = Math.max(minCtrlR, Math.min(ctrlR, maxCtrlR));
+      if (spike > 0) ctrlR = Math.max(safeR, Math.min(maxCtrlR, safeR + (ctrlR - safeR) * (1 - spike * .9)));
       var uxC = Math.cos(midA) * ctrlR, uyC = Math.sin(midA) * ctrlR;
       for (var it = 0; it < 8; it++){                  // 逐点校验曲线，必要时抬升控制点避免压字
         var minF = Infinity;
-        for (var s = 1; s < 20; s++){
-          var u = s / 20, v = 1 - u;
+        for (var s = 1; s < 32; s++){
+          var u = s / 32, v = 1 - u;
           var px = v * v * cur.ux + 2 * v * u * uxC + u * u * nxt.ux;
           var py = v * v * cur.uy + 2 * v * u * uyC + u * u * nxt.uy;
           minF = Math.min(minF, Math.hypot(px, py) / safeR);
         }
-        if (minF >= 1 || ctrlR >= maxCtrlR) break;
-        ctrlR = Math.min(maxCtrlR, ctrlR + (1 - minF) * safeR * 2.5);
+        if (minF >= 1.0005 || ctrlR >= maxCtrlR) break;
+        ctrlR = Math.min(maxCtrlR, ctrlR + (1.0005 - minF) * safeR * 2.5);
         uxC = Math.cos(midA) * ctrlR; uyC = Math.sin(midA) * ctrlR;
       }
       controls.push({ ux:uxC, uy:uyC, x:center.x + uxC * stretchX, y:center.y + uyC * stretchY,
@@ -2933,16 +3103,42 @@
     return { n:n, safeR:safeR, center:center, stretchX:stretchX, stretchY:stretchY,
              tips:tips, controls:controls };
   }
-  function burstFrameCanvasPath(ctx, o){              // 把强调框轨迹写入 Canvas 路径（闭合）
-    var gm = burstFrameGeom(o), i, p;
-    ctx.beginPath();
+  function burstFramePathFromGeom(ctx, gm){            // 由已有几何数据写入闭合路径（兼容 Path2D）
+    var i, p;
+    if (ctx.beginPath) ctx.beginPath();
     ctx.moveTo(gm.tips[0].x, gm.tips[0].y);
     for (i = 0; i < gm.n; i++){
       p = gm.tips[(i + 1) % gm.n];
       ctx.quadraticCurveTo(gm.controls[i].x, gm.controls[i].y, p.x, p.y);
     }
     ctx.closePath();
+  }
+  function burstFrameCanvasPath(ctx, o){              // 把强调框轨迹写入 Canvas 路径（闭合）
+    var gm = o.geom || burstFrameGeom(o);
+    burstFramePathFromGeom(ctx, gm);
     return gm;
+  }
+  function burstFrameOutline(ctx, gm, bf){            // 单独重描框线：爱心裁剪进框内后保持边缘清晰
+    var seed = gm.seed || bf.seed || 1;
+    function qPoint(p0, c, p1, t){
+      var v = 1 - t;
+      return { x:v*v*p0.x + 2*v*t*c.x + t*t*p1.x, y:v*v*p0.y + 2*v*t*c.y + t*t*p1.y };
+    }
+    ctx.save();
+    ctx.strokeStyle = bf.color;
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    for (var i = 0; i < gm.n; i++){
+      var p0 = gm.tips[i], c = gm.controls[i], p1 = gm.tips[(i + 1) % gm.n];
+      var segVar = (fxHash(i * 23 + seed, 2, seed) - .5) * bf.lineRand * .6;
+      for (var k = 0; k < 12; k++){
+        var t0 = k / 12, t1 = (k + 1) / 12;
+        var a = qPoint(p0, c, p1, t0), b = qPoint(p0, c, p1, t1);
+        var tipBoost = Math.pow(Math.abs(1 - 2 * (t0 + t1) / 2), 1.4);
+        ctx.lineWidth = Math.max(.2, bf.width * (1 + segVar + bf.lineRand * .9 * tipBoost));
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      }
+    }
+    ctx.restore();
   }
   function burstFrameSvgPath(o){                      // 生成等价的 SVG path 字符串
     var gm = burstFrameGeom(o), d = [], i, p;
@@ -2966,6 +3162,8 @@
     var rnd = mulberry32(seed);
     var center = o.center || { x:0, y:0 };
     var scale = Math.max(1, fxClamp(o.size, 1, 10000, 100));
+    var widthRatio = fxClamp(o.width, 50, 150, 100) / 100;
+    var heightRatio = fxClamp(o.height, 50, 150, 100) / 100;
     var rough = !!o.rough, roughAmt = fxClamp(o.roughAmt, 0, 100, 35) / 100;
     function lobe(){ return .78 + rnd() * .34; }       // 左右瓣宽高 0.78~1.12
     var lw = lobe(), rw = lobe(), lh = lobe(), rh = lobe();
@@ -2992,7 +3190,7 @@
     ];
     var cs = Math.cos(rot), sn = Math.sin(rot);
     function map(p){
-      var x = p.x * scale, y = p.y * scale;
+      var x = p.x * scale * widthRatio, y = p.y * scale * heightRatio;
       return { x:center.x + x * cs - y * sn, y:center.y + x * sn + y * cs };
     }
     segs.forEach(function(s){
@@ -3000,7 +3198,7 @@
     });
     var samples = [];
     if (rough && roughAmt > 0){
-      var amp = scale * .018 * roughAmt;
+      var amp = scale * Math.min(widthRatio, heightRatio) * .018 * roughAmt;
       segs.forEach(function(s, si){
         for (var k = 0; k < 12; k++){
           var t = k / 12, v = 1 - t;
@@ -3014,7 +3212,8 @@
         }
       });
     }
-    return { seed:seed, center:center, scale:scale, rotation:rot, segs:segs, samples:samples };
+    return { seed:seed, center:center, scale:scale, width:widthRatio, height:heightRatio,
+             rotation:rot, segs:segs, samples:samples };
   }
   function heartCanvasPath(ctx, o){                    // 写入 Canvas 路径并闭合
     var gm = heartGeom(o), i;
@@ -3041,7 +3240,23 @@
       ctx.shadowOffsetX = o.shadowX || 0;
       ctx.shadowOffsetY = o.shadowY || 0;
     }
-    if (!o.hollow){ ctx.fillStyle = o.fillColor || '#ff5a78'; ctx.fill(); }
+    if (!o.hollow){
+      if (o.gradient && o.fillColor2 && ctx.createLinearGradient){
+        var ang = fxClamp(o.gradientAngle, 0, 360, 90) * Math.PI / 180;
+        var radius = gm.scale * 1.3;
+        var dx = Math.cos(ang) * radius, dy = Math.sin(ang) * radius;
+        var grad = ctx.createLinearGradient(gm.center.x - dx, gm.center.y - dy,
+                                            gm.center.x + dx, gm.center.y + dy);
+        var from = o.fillColor || '#ff5a78';
+        var amount = fxClamp(o.gradientAmount, 0, 100, 100) / 100;
+        grad.addColorStop(0, from);
+        grad.addColorStop(1, mixHex(from, o.fillColor2, amount));
+        ctx.fillStyle = grad;
+      } else {
+        ctx.fillStyle = o.fillColor || '#ff5a78';
+      }
+      ctx.fill();
+    }
     if (o.strokeW > 0){
       ctx.strokeStyle = o.strokeColor || '#7f1d1d';
       ctx.lineWidth = o.strokeW;
@@ -3051,19 +3266,51 @@
     ctx.restore();
     return gm;
   }
-  function drawHeartLayer(ctx, s, g){                  // 应用内：在文字框中心绘制爱心层
+  function drawHeartLayer(ctx, s, g, fitBox){          // 应用内：在文字框中心绘制爱心层
     if (!s.heartOn) return;
-    var box = g.box;
+    var box = fitBox || g.box;
     var size = Math.min(box.w / 2.4, box.h / 2.2) * fxClamp(s.heartSize, 30, 200, 100) / 100;
     drawHeart(ctx, {
       center:{ x:box.x + box.w / 2, y:box.y + box.h / 2 }, size:size,
       seed:Math.round(fxClamp(s.heartSeed, 1, 10000, 1)),
+      width:fxClamp(s.heartWidth, 50, 150, 100), height:fxClamp(s.heartHeight, 50, 150, 100),
       hollow:!!s.heartHollow, fillColor:s.heartFillColor || '#ff5a78',
+      gradient:!!s.heartGradient, fillColor2:s.heartFillColor2 || '#ff90a8',
+      gradientAngle:fxClamp(s.heartGradientAngle, 0, 360, 90),
+      gradientAmount:fxClamp(s.heartGradientAmount, 0, 100, 100),
       strokeColor:s.heartStrokeColor || '#7f1d1d', strokeW:fxClamp(s.heartStrokeW, 0, 12, 3),
       shadowColor:s.heartShadowColor || '#000000', shadowBlur:fxClamp(s.heartShadowBlur, 0, 40, 0),
       shadowX:fxClamp(s.heartShadowX, -20, 20, 0), shadowY:fxClamp(s.heartShadowY, -20, 20, 0),
       rough:!!s.heartRough, roughAmt:fxClamp(s.heartRoughAmt, 0, 100, 35)
     });
+  }
+  function burstFrameRecBounds(recs){
+    var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    recs.forEach(function(r){
+      r.gm.tips.concat(r.gm.controls).forEach(function(p){
+        if (p.x < minX) minX = p.x;
+        if (p.x > maxX) maxX = p.x;
+        if (p.y < minY) minY = p.y;
+        if (p.y > maxY) maxY = p.y;
+      });
+    });
+    return { x:minX, y:minY, w:Math.max(1, maxX - minX), h:Math.max(1, maxY - minY) };
+  }
+  function burstFrameClipPath(recs){
+    var path = new Path2D();
+    recs.forEach(function(r){ burstFramePathFromGeom(path, r.gm); });
+    return path;
+  }
+  function drawHeartInBurstFrames(ctx, s, g){          // 爱心裁剪进内凹框内部，框线最后重描
+    var recs = [];
+    drawText(ctx, s, g, 'frame', recs);
+    if (!recs.length){ drawHeartLayer(ctx, s, g); return; }
+    var bounds = burstFrameRecBounds(recs);
+    ctx.save();
+    ctx.clip(burstFrameClipPath(recs));
+    drawHeartLayer(ctx, s, g, bounds);
+    ctx.restore();
+    recs.forEach(function(r){ burstFrameOutline(ctx, r.gm, r.bf); });
   }
   if (typeof window !== 'undefined'){
     window.RandomHeart = { geom:heartGeom, canvasPath:heartCanvasPath, draw:drawHeart };
@@ -3080,13 +3327,19 @@
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
+    var heartOnFrame = !textOnly && !!(s.heartOn && s.heartAboveFrame && s.burstFrameOn);
     if (!textOnly){                                // textOnly：连框导入时只出文字，边框交给联合边框层
       frameFill(ctx, s, g);
       frameStroke(ctx, s, g);
-      drawHeartLayer(ctx, s, g);
+      if (!heartOnFrame) drawHeartLayer(ctx, s, g);
       drawShockSpikes(ctx, s, g);
     }
-    drawText(ctx, s, g);
+    if (heartOnFrame){
+      drawHeartInBurstFrames(ctx, s, g);           // 内凹框 → 裁剪进框内的爱心 → 重描框线
+      drawText(ctx, s, g, 'text');                 // 文字保持在最上层
+    } else {
+      drawText(ctx, s, g);
+    }
   }
 
   // 填充框体：有尾巴时整体轮廓（根边开放）一次填充，圆点尾巴的小圆单独填充
@@ -3368,9 +3621,10 @@
     ctx.restore();
   }
   // 文字绘制入口：只有开启特效时才走离屏合成，普通文字保持原来的直接绘制路径
-  function drawText(ctx, s, g){
+  function drawText(ctx, s, g, stage, frameRecs){
+    if (stage === 'frame'){ paintText(ctx, s, g, 'frame', frameRecs); return; }
     var anyFx = !!(s.fxNoise || s.fxCrack || s.fxImpact || s.fxChip || s.fxBurr);
-    if (!anyFx){ paintText(ctx, s, g); return; }
+    if (!anyFx){ paintText(ctx, s, g, stage); return; }
     var pad = 12;
     if (s.fxNoise) pad = Math.max(pad, fxClamp(s.fxNoiseScale, 5, 60, 30) * 2 + 6);
     if (s.fxCrack) pad = Math.max(pad, fxClamp(s.fxCrackOffset, 0, 30, 6) + fxClamp(s.fxCrackJag, 1, 20, 8) + fxClamp(s.fxCrackGap, 0.5, 6, 2) + 8);
@@ -3387,7 +3641,7 @@
     var fc = cv.getContext('2d');
     fc.save();
     fc.translate(-bx, -by);
-    paintText(fc, s, g);
+    paintText(fc, s, g, stage);
     fc.restore();
     if (s.fxBurr) fxBurrPass(fc, s);
     if (s.fxNoise) fxNoisePass(fc, s);
@@ -3398,7 +3652,9 @@
     ctx.restore();
   }
   // 文字绘制：内容区居中于框，支持横竖排与竖排标点旋转
-  function paintText(ctx, s, g){
+  function paintText(ctx, s, g, stage, frameRecs){
+    stage = stage || 'all';
+    var paintFrame = stage !== 'text', paintChars = stage !== 'frame';
     var box = g.box;
     ctx.font = fontOf(s);
     ctx.textAlign = 'center';
@@ -3454,37 +3710,53 @@
     var burstFrame = null;                            // 单字/多字内凹爆炸强调框
     if (s.burstFrameOn){
       burstFrame = {
-        count: Math.round(fxClamp(s.burstFrameCount, 7, 11, 9)),
-        outerHi: fxClamp(s.burstFrameOuter, 110, 145, 128) / 100,
+        count: Math.round(fxClamp(s.burstFrameCount, 5, 11, 9)),
+        outerHi: fxClamp(s.burstFrameOuter, 110, 200, 128) / 100,
         group: Math.round(fxClamp(s.burstFrameGroup, 1, 4, 1)),
         concave: fxClamp(s.burstFrameConcave, 0, 100, 80) / 100,
+        spike: fxClamp(s.burstFrameSpike, 0, 100, 0) / 100,
+        padding: fxClamp(s.burstFramePadding, -60, 120, 0) / 100,
         seed: Math.round(fxClamp(s.burstFrameSeed, 1, 10000, 1)),
-        color: s.borderColor || '#111111',
-        width: Math.max(1, Math.min(6, fs * .055))
+        fillOn: s.burstFrameFillOn === undefined ? true : !!s.burstFrameFillOn,
+        fillColor: s.burstFrameFillColor || '#ffffff',
+        fillAlpha: fxClamp(s.burstFrameFillAlpha, 0, 100, 100) / 100,
+        color: s.burstFrameLineColor || '#111111',
+        width: fxClamp(s.burstFrameStrokeW, 0, 12, 3),
+        lineRand: fxClamp(s.burstFrameLineRand, 0, 100, 35) / 100
       };
     }
-    function burstFrameForGroup(items){               // items: [{ ch, cx, cy, gw }]
+    function burstFrameForGroup(items, recs){         // items: [{ ch, cx, cy, gw, gh? }]
       if (!burstFrame || !items.length) return;
-      var minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      var rawMinX = Infinity, rawMaxX = -Infinity, rawMinY = Infinity, rawMaxY = -Infinity;
       items.forEach(function(it){
-        minX = Math.min(minX, it.cx - it.gw / 2); maxX = Math.max(maxX, it.cx + it.gw / 2);
-        minY = Math.min(minY, it.cy - fs / 2);   maxY = Math.max(maxY, it.cy + fs / 2);
+        var hh = (it.gh || fs) / 2;
+        rawMinX = Math.min(rawMinX, it.cx - it.gw / 2); rawMaxX = Math.max(rawMaxX, it.cx + it.gw / 2);
+        rawMinY = Math.min(rawMinY, it.cy - hh);         rawMaxY = Math.max(rawMaxY, it.cy + hh);
       });
+      var pad = burstFrame.padding * fs;                // 内边距：负值更贴近字，正值更远离字
+      var minX = rawMinX - pad, maxX = rawMaxX + pad, minY = rawMinY - pad, maxY = rawMaxY + pad;
       var w = Math.max(1, maxX - minX), h = Math.max(1, maxY - minY);
       var sx = h > w ? 1 : w / h, sy = h > w ? h / w : 1; // 沿组包围盒长轴伸长
       var safeR = Math.hypot(w / (2 * sx), h / (2 * sy));
       var seed = burstFrame.seed + (items[0].ch.charCodeAt(0) || 0) * 17
-              + Math.round(minX * 3) + Math.round(minY * 5);
+              + Math.round(rawMinX * 3) + Math.round(rawMinY * 5);
       seed = ((seed % 10000) + 10000) % 10000 + 1;
-      ctx.save();
-      ctx.strokeStyle = burstFrame.color;
-      ctx.lineWidth = burstFrame.width;
-      ctx.lineJoin = 'round';
-      burstFrameCanvasPath(ctx, { center:{ x:(minX + maxX) / 2, y:(minY + maxY) / 2 },
+      var gm = burstFrameGeom({ center:{ x:(minX + maxX) / 2, y:(minY + maxY) / 2 },
         safeR:safeR, stretchX:sx, stretchY:sy, count:burstFrame.count,
-        outerLo:1.1, outerHi:burstFrame.outerHi, concave:burstFrame.concave, seed:seed });
-      ctx.stroke();
+        outerLo:1.1, outerHi:burstFrame.outerHi, concave:burstFrame.concave,
+        spike:burstFrame.spike, seed:seed });
+      gm.seed = seed;
+      if (recs) recs.push({ gm:gm, bf:burstFrame });
+      ctx.save();
+      if (burstFrame.fillOn){
+        burstFramePathFromGeom(ctx, gm);
+        ctx.fillStyle = burstFrame.fillColor;
+        ctx.globalAlpha = burstFrame.fillAlpha;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
       ctx.restore();
+      if (burstFrame.width > 0) burstFrameOutline(ctx, gm, burstFrame);
     }
     function paintImpact(ch, x, y){
       if (!impact) return;
@@ -3574,10 +3846,12 @@
         }
         for (var gs = 0; gs < colItems.length; gs += groupSize){
           var groupItems = colItems.slice(gs, gs + groupSize);
-          burstFrameForGroup(groupItems);
-          for (var q = 0; q < groupItems.length; q++){
-            var item = groupItems[q];
-            paintItem(item, item.cx, item.cy, item.gw);
+          if (paintFrame) burstFrameForGroup(groupItems, frameRecs);
+          if (paintChars){
+            for (var q = 0; q < groupItems.length; q++){
+              var item = groupItems[q];
+              paintItem(item, item.cx, item.cy, item.gw);
+            }
           }
         }
       }
@@ -3599,13 +3873,31 @@
         }
         for (var gs = 0; gs < rowItems.length; gs += groupSize){
           var groupItems = rowItems.slice(gs, gs + groupSize);
-          burstFrameForGroup(groupItems);
-          for (var q = 0; q < groupItems.length; q++){
-            var item = groupItems[q];
-            paintItem(item, item.cx, item.cy, item.gw);
+          if (paintFrame) burstFrameForGroup(groupItems, frameRecs);
+          if (paintChars){
+            for (var q = 0; q < groupItems.length; q++){
+              var item = groupItems[q];
+              paintItem(item, item.cx, item.cy, item.gw);
+            }
           }
         }
         startY2 += line.chars.length === 0 ? lo.step * 0.6 : lo.step;
+      }
+    }
+    if (paintFrame && burstFrame && !String(s.text || '').trim()){     // 无文字时维持强调框；可模拟一段隐藏文字来延展
+      var box = g.box || { x:ox, y:oy, w:g.cw, h:g.ch };
+      var bx0 = box.x + box.w / 2, by0 = box.y + box.h / 2;
+      if (s.burstFrameSimulate){
+        var simItems = [], simStep = fs * 1.05, simN = burstFrame.group;
+        for (var si = 0; si < simN; si++){
+          var off = (si - (simN - 1) / 2) * simStep;
+          var isV = s.direction === 'vertical';
+          simItems.push({ ch:'字', cx:isV ? bx0 : bx0 + off, cy:isV ? by0 + off : by0,
+                          gw:fs, gh:fs });
+        }
+        burstFrameForGroup(simItems, frameRecs);
+      } else {
+        burstFrameForGroup([{ ch:'字', cx:bx0, cy:by0, gw:fs * .6, gh:fs }], frameRecs);
       }
     }
 
@@ -3754,9 +4046,15 @@
     // 文字最上层
     items.forEach(function(it){
       ctx.save(); ctx.translate(it.fx, it.fy);
-      drawHeartLayer(ctx, it.s, it.g);
+      var heartOnFrame = !!(it.s.heartOn && it.s.heartAboveFrame && it.s.burstFrameOn);
+      if (!heartOnFrame) drawHeartLayer(ctx, it.s, it.g);
       if (it.s.shockOn) drawShockSpikes(ctx, it.s, it.g);
-      drawText(ctx, it.s, it.g);
+      if (heartOnFrame){
+        drawHeartInBurstFrames(ctx, it.s, it.g);
+        drawText(ctx, it.s, it.g, 'text');
+      } else {
+        drawText(ctx, it.s, it.g);
+      }
       ctx.restore();
     });
   }
@@ -3843,17 +4141,33 @@
     if (!('shockHollowThick' in st)) $('shockHollowThick').value = 55;
     if (!('shockSeed' in st)) $('shockSeed').value = 1;
     if (!('burstFrameOn' in st)) $('burstFrameOn').checked = false;
+    if (!('burstFrameFillOn' in st)) $('burstFrameFillOn').checked = true;
+    if (!('burstFrameFillColor' in st)) $('burstFrameFillColor').value = '#ffffff';
+    if (!('burstFrameFillAlpha' in st)) $('burstFrameFillAlpha').value = 100;
+    if (!('burstFrameLineColor' in st)) $('burstFrameLineColor').value = '#111111';
+    if (!('burstFrameStrokeW' in st)) $('burstFrameStrokeW').value = 3;
+    if (!('burstFrameLineRand' in st)) $('burstFrameLineRand').value = 35;
     if (!('burstFrameCount' in st)) $('burstFrameCount').value = 9;
     if (!('burstFrameOuter' in st)) $('burstFrameOuter').value = 128;
     if (!('burstFrameGroup' in st)) $('burstFrameGroup').value = 1;
     if (!('burstFrameConcave' in st)) $('burstFrameConcave').value = 80;
+    if (!('burstFrameSpike' in st)) $('burstFrameSpike').value = 0;
+    if (!('burstFramePadding' in st)) $('burstFramePadding').value = 0;
     if (!('burstFrameSeed' in st)) $('burstFrameSeed').value = 1;
+    if (!('burstFrameSimulate' in st)) $('burstFrameSimulate').checked = false;
     if (!('heartOn' in st)) $('heartOn').checked = false;
     if (!('heartHollow' in st)) $('heartHollow').checked = false;
+    if (!('heartAboveFrame' in st)) $('heartAboveFrame').checked = false;
     if (!('heartRough' in st)) $('heartRough').checked = false;
+    if (!('heartGradient' in st)) $('heartGradient').checked = false;
     if (!('heartSize' in st)) $('heartSize').value = 100;
+    if (!('heartWidth' in st)) $('heartWidth').value = 100;
+    if (!('heartHeight' in st)) $('heartHeight').value = 100;
     if (!('heartSeed' in st)) $('heartSeed').value = 1;
     if (!('heartFillColor' in st)) $('heartFillColor').value = '#ff5a78';
+    if (!('heartFillColor2' in st)) $('heartFillColor2').value = '#ff90a8';
+    if (!('heartGradientAngle' in st)) $('heartGradientAngle').value = 90;
+    if (!('heartGradientAmount' in st)) $('heartGradientAmount').value = 100;
     if (!('heartStrokeColor' in st)) $('heartStrokeColor').value = '#7f1d1d';
     if (!('heartStrokeW' in st)) $('heartStrokeW').value = 3;
     if (!('heartShadowColor' in st)) $('heartShadowColor').value = '#000000';
@@ -4271,10 +4585,19 @@
                ['shockLineWidth','shockLineWidthVal',1,'',1],['shockLineRand','shockLineRandVal',0,'%',1],
                ['shockHollowThick','shockHollowThickVal',0,'%',1],
                ['shockRough','shockRoughVal',0,'%',1],['shockSeed','shockSeedVal',0,'#',1],
+               ['burstFrameFillAlpha','burstFrameFillAlphaVal',0,'%',1],
+               ['burstFrameStrokeW','burstFrameStrokeWVal',1,'',1],
+               ['burstFrameLineRand','burstFrameLineRandVal',0,'%',1],
                ['burstFrameCount','burstFrameCountVal',0,'',1],['burstFrameOuter','burstFrameOuterVal',0,'%',1],
                ['burstFrameGroup','burstFrameGroupVal',0,'字',1],
-               ['burstFrameConcave','burstFrameConcaveVal',0,'%',1],['burstFrameSeed','burstFrameSeedVal',0,'#',1],
-               ['heartSize','heartSizeVal',0,'%',1],['heartSeed','heartSeedVal',0,'#',1],
+               ['burstFrameConcave','burstFrameConcaveVal',0,'%',1],
+               ['burstFrameSpike','burstFrameSpikeVal',0,'%',1],
+               ['burstFramePadding','burstFramePaddingVal',0,'%',1],
+               ['burstFrameSeed','burstFrameSeedVal',0,'#',1],
+               ['heartSize','heartSizeVal',0,'%',1],['heartWidth','heartWidthVal',0,'%',1],
+               ['heartHeight','heartHeightVal',0,'%',1],['heartSeed','heartSeedVal',0,'#',1],
+               ['heartGradientAngle','heartGradientAngleVal',0,'°',1],
+               ['heartGradientAmount','heartGradientAmountVal',0,'%',1],
                ['heartStrokeW','heartStrokeWVal',1,'',1],['heartShadowBlur','heartShadowBlurVal',0,'',1],
                ['heartShadowX','heartShadowXVal',0,'',1],['heartShadowY','heartShadowYVal',0,'',1],
                ['heartRoughAmt','heartRoughAmtVal',0,'%',1],
@@ -4319,20 +4642,21 @@
   ['text','colOrder','rotatePunct','fontFamily','fontWeight','color','shadow','shadowColor',
    'alignH','alignV','bgTransparent','bgColor','borderColor','width','height',
    'shockBigOn','shockMedOn','shockFillOn','shockHollowOn',
-   'heartHollow','heartRough'].forEach(function(id){
-    $(id).addEventListener('input', render);
+   'burstFrameFillOn','burstFrameSimulate','heartHollow','heartAboveFrame','heartRough','heartGradient'].forEach(function(id){
+    $(id).addEventListener('input', function(){ syncFxUI(); render(); });
   });
+  $('heartStrokeW').addEventListener('input', syncFxUI);
   // Android WebView 颜色选择器常只触发 change → 取色器补 change 监听（重复触发 render 无害）
   ['color','shadowColor','bgColor','borderColor','color2','strokeColor1','strokeColor2',
    'fxBurrColor','fxCrackColor','fxImpactColorFrom','fxImpactColorTo',
-   'shockLineColor','shockFillColor',
-   'heartFillColor','heartStrokeColor','heartShadowColor'].forEach(function(id){
+   'shockLineColor','shockFillColor','burstFrameFillColor','burstFrameLineColor',
+   'heartFillColor','heartFillColor2','heartStrokeColor','heartShadowColor'].forEach(function(id){
     $(id).addEventListener('change', render);
   });
   ['textStrokeColor','color2','colorDir','strokeColor1','strokeColor2','strokeDir',
    'fxBurrColor','fxCrackColor','fxImpactColorFrom','fxImpactColorTo',
-   'shockLineColor','shockFillColor',
-   'heartFillColor','heartStrokeColor','heartShadowColor'].forEach(function(id){
+   'shockLineColor','shockFillColor','burstFrameFillColor','burstFrameLineColor',
+   'heartFillColor','heartFillColor2','heartStrokeColor','heartShadowColor'].forEach(function(id){
     $(id).addEventListener('input', render);       // 文字描边色与渐变第二色/方向实时重绘（textStrokeColor 原先漏挂）
   });
   $('colorGrad').addEventListener('change', function(){
@@ -4425,7 +4749,15 @@
 
   // ---------- 主题：默认跟随系统，手动切换后记住选择 ----------
   var THEME_KEY = 'textbox-theme';
-  function setTheme(t){ document.documentElement.setAttribute('data-theme', t); }
+  function setTheme(t){
+    document.documentElement.setAttribute('data-theme', t);
+    ['btnTheme','btnThemeTop'].forEach(function(id){
+      var b = $(id);
+      if (!b) return;
+      var label = t === 'dark' ? '切换日间模式' : '切换夜间模式';
+      b.title = label; b.setAttribute('aria-label', label);
+    });
+  }
   function savedTheme(){ try { return localStorage.getItem(THEME_KEY); } catch (e) { return null; } }
   (function initTheme(){
     var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
@@ -4435,10 +4767,14 @@
         if (!savedTheme()) setTheme(e.matches ? 'dark' : 'light');
       });
     }
-    $('btnTheme').addEventListener('click', function(){
+    function toggleTheme(){
       var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
       setTheme(next);
       try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+    }
+    ['btnTheme','btnThemeTop'].forEach(function(id){
+      var b = $(id);
+      if (b) b.addEventListener('click', toggleTheme);
     });
   })();
 
@@ -4501,6 +4837,13 @@
       if (box) box.style.display = el.checked ? '' : 'none';
       el.disabled = !el.checked && on.length >= 2;
     });
+    function setBox(id, show){ var el = $(id); if (el) el.style.display = show ? '' : 'none'; }
+    setBox('burstFrameFillBox', !!$('burstFrameFillOn').checked);
+    var hollow = !!($('heartHollow') && $('heartHollow').checked);
+    setBox('heartFillRow', !hollow);
+    setBox('heartGradientBox', !hollow && !!$('heartGradient').checked);
+    setBox('heartRoughBox', !!$('heartRough').checked);
+    setBox('heartStrokeColorRow', parseFloat($('heartStrokeW').value) > 0);
     var cnt = $('fxCount');
     if (cnt) cnt.textContent = '最多叠加 2 种（已选 ' + on.length + '）';
     if (typeof syncRecentVisibility === 'function') syncRecentVisibility();
@@ -4599,17 +4942,33 @@
     if (!('shockHollowThick' in vals)) $('shockHollowThick').value = 55;
     if (!('shockSeed' in vals)) $('shockSeed').value = 1;
     if (!('burstFrameOn' in vals)) $('burstFrameOn').checked = false;
+    if (!('burstFrameFillOn' in vals)) $('burstFrameFillOn').checked = true;
+    if (!('burstFrameFillColor' in vals)) $('burstFrameFillColor').value = '#ffffff';
+    if (!('burstFrameFillAlpha' in vals)) $('burstFrameFillAlpha').value = 100;
+    if (!('burstFrameLineColor' in vals)) $('burstFrameLineColor').value = '#111111';
+    if (!('burstFrameStrokeW' in vals)) $('burstFrameStrokeW').value = 3;
+    if (!('burstFrameLineRand' in vals)) $('burstFrameLineRand').value = 35;
     if (!('burstFrameCount' in vals)) $('burstFrameCount').value = 9;
     if (!('burstFrameOuter' in vals)) $('burstFrameOuter').value = 128;
     if (!('burstFrameGroup' in vals)) $('burstFrameGroup').value = 1;
     if (!('burstFrameConcave' in vals)) $('burstFrameConcave').value = 80;
+    if (!('burstFrameSpike' in vals)) $('burstFrameSpike').value = 0;
+    if (!('burstFramePadding' in vals)) $('burstFramePadding').value = 0;
     if (!('burstFrameSeed' in vals)) $('burstFrameSeed').value = 1;
+    if (!('burstFrameSimulate' in vals)) $('burstFrameSimulate').checked = false;
     if (!('heartOn' in vals)) $('heartOn').checked = false;
     if (!('heartHollow' in vals)) $('heartHollow').checked = false;
+    if (!('heartAboveFrame' in vals)) $('heartAboveFrame').checked = false;
     if (!('heartRough' in vals)) $('heartRough').checked = false;
+    if (!('heartGradient' in vals)) $('heartGradient').checked = false;
     if (!('heartSize' in vals)) $('heartSize').value = 100;
+    if (!('heartWidth' in vals)) $('heartWidth').value = 100;
+    if (!('heartHeight' in vals)) $('heartHeight').value = 100;
     if (!('heartSeed' in vals)) $('heartSeed').value = 1;
     if (!('heartFillColor' in vals)) $('heartFillColor').value = '#ff5a78';
+    if (!('heartFillColor2' in vals)) $('heartFillColor2').value = '#ff90a8';
+    if (!('heartGradientAngle' in vals)) $('heartGradientAngle').value = 90;
+    if (!('heartGradientAmount' in vals)) $('heartGradientAmount').value = 100;
     if (!('heartStrokeColor' in vals)) $('heartStrokeColor').value = '#7f1d1d';
     if (!('heartStrokeW' in vals)) $('heartStrokeW').value = 3;
     if (!('heartShadowColor' in vals)) $('heartShadowColor').value = '#000000';
@@ -4679,7 +5038,7 @@
   // comp.frames：漫画框（画布坐标多边形）— w 为导出框线宽（0 = 纯裁剪形状）；
   // actFrame：当前选中框索引（高亮 + 上传图片绑定目标）；mode：normal / frame（画框模式）
   var comp = { W: 1080, H: 1520, bg: '#ffffff', act: -1, crop: null, seq: 0,
-               frames: [], actFrame: -1, mode: 'normal', frameSeq: 0 };
+               frames: [], actFrame: -1, mode: 'normal', frameTool: 'poly', frameSeq: 0 };
   var layers = [];
   var cvC = $('cvC');
   var compDrag = null;
@@ -4716,6 +5075,12 @@
   var workspaces = [{ id: 'ws-default', name: '工作间 1',
                       pages: pages, curPage: curPage }];
   var activeWorkspace = workspaces[0];
+  var workspaceChosen = false;                       // 是否已首次选择过工作间（避免每次返回都弹窗）
+  function markWorkspaceChosen(){
+    if (workspaceChosen) return;
+    workspaceChosen = true;
+    scheduleSave();
+  }
 
   function syncActiveWorkspace(){
     if (!activeWorkspace) return;
@@ -4736,6 +5101,7 @@
     renderPageStrip();
     drawComp();
     renderWorkspaceUI();                          // 同步面板工作间名与各间预览
+    markWorkspaceChosen();
     compMsg('已进入 ' + ws.name + '（' + pages.length + ' 页）');
     scheduleSave();
   }
@@ -4782,10 +5148,19 @@
     renderWorkspaceUI();
     $('wsModal').style.display = 'flex';
   }
-  function closeWorkspacePicker(){ $('wsModal').style.display = 'none'; }
+  function closeWorkspacePicker(){
+    $('wsModal').style.display = 'none';
+    markWorkspaceChosen();                          // 关闭（含 Esc / 点遮罩）即视为已选过，避免反复自动弹窗
+  }
   $('btnWsSwitch').addEventListener('click', openWorkspacePicker);
   $('btnWsClose').addEventListener('click', closeWorkspacePicker);
   $('btnWsNew').addEventListener('click', function(){ newWorkspace(); closeWorkspacePicker(); });
+  $('wsModal').addEventListener('click', function(e){ if (e.target === this) closeWorkspacePicker(); });
+  document.addEventListener('keydown', function(e){
+    if (e.key !== 'Escape') return;
+    if ($('wsModal').style.display === 'flex'){ e.preventDefault(); closeWorkspacePicker(); }
+    else closeCompPanel();
+  });
 
   // ==================== 自动保存 / 刷新恢复 ====================
   // 合成页整组状态（含图层图片的 dataURL）存 IndexedDB；文字框当前内容/参数也一起存，刷新后自动回填。
@@ -4865,7 +5240,8 @@
   function buildProjectRecord(){
     syncActiveWorkspace();
     var ctx = { imgs: [] }, rec = { v: 2, t: Date.now(), view: document.body.dataset.view || 'text',
-                                    activeWorkspace: activeWorkspace ? activeWorkspace.id : '' };
+                                    activeWorkspace: activeWorkspace ? activeWorkspace.id : '',
+                                    workspaceChosen: !!workspaceChosen };
     try {
       rec.text = { text: $('text').value, direction: radio('direction') || '', values: tplValues() };
     } catch (e) {}
@@ -4924,7 +5300,7 @@
   }
   function restoreView(v){
     document.body.dataset.view = (v === 'comp') ? 'comp' : 'text';
-    document.querySelectorAll('.topnav button').forEach(function(b){
+    document.querySelectorAll('.topnav button[data-view]').forEach(function(b){
       b.classList.toggle('active', b.dataset.view === document.body.dataset.view);
     });
     if (document.body.dataset.view === 'comp' && !view.fitted) requestAnimationFrame(fitView);
@@ -4948,6 +5324,7 @@
                    pages: ps, curPage: ws.curPage };
         });
         activeWorkspace = workspaces.filter(function(ws){ return ws.id === rec.activeWorkspace; })[0] || workspaces[0];
+        workspaceChosen = rec.workspaceChosen === undefined ? true : !!rec.workspaceChosen; // 旧存档视为已选过
         pages = activeWorkspace.pages;
         curPage = Math.min(Math.max(parseInt(activeWorkspace.curPage, 10) || 0, 0), pages.length - 1);
         if (rec.text){
@@ -4963,7 +5340,7 @@
         applyState(pages[curPage].st);
         renderPageStrip();
         drawComp();
-        if (document.body.dataset.view === 'comp') openWorkspacePicker();
+        if (document.body.dataset.view === 'comp' && !workspaceChosen) openWorkspacePicker();
         compMsg('已恢复 ' + workspaces.length + ' 个工作间（当前 ' + pages.length + ' 页）');
         return true;
       });
@@ -5142,21 +5519,23 @@
   }
 
   // ---------- 页面切换 ----------
-  document.querySelectorAll('.topnav button').forEach(function(b){
+  document.querySelectorAll('.topnav button[data-view]').forEach(function(b){
     b.addEventListener('click', function(){
       document.body.dataset.view = this.dataset.view;
-      document.querySelectorAll('.topnav button').forEach(function(x){ x.classList.toggle('active', x === b); });
+      document.querySelectorAll('.topnav button[data-view]').forEach(function(x){ x.classList.toggle('active', x === b); });
       if (this.dataset.view === 'comp'){
+        syncActiveWorkspace();
         if (!view.fitted) requestAnimationFrame(fitView);   // 等一帧布局稳定再适配，防止拿塌缩尺寸算出 5%
         drawTextPrev();
         renderFrameList();
         syncFrameBtns();
         renderPageStrip();
         drawComp();
-        openWorkspacePicker();                    // 每次进入图片合成先选择工作间
+        if (!workspaceChosen) openWorkspacePicker(); // 仅首次进入时选择工作间
       } else {
         closeCompPanel();                          // 离开合成页收起竖屏抽屉
       }
+      scheduleSave();                              // 离开/返回立即落盘视图与工作间选择
     });
   });
   // 竖屏面板抽屉：悬浮按钮呼出/收起；点面板外（遮罩）收起
@@ -5167,6 +5546,7 @@
     this.textContent = open ? '✕ 收起' : '⚙ 面板';
   });
   $('compMask').addEventListener('click', closeCompPanel);
+  $('btnCompPanelClose').addEventListener('click', closeCompPanel);
   function closeCompPanel(){
     var p = $('compPanel');
     if (p.classList.contains('open')){
@@ -5349,7 +5729,9 @@
     var hidden = false;
     try { hidden = localStorage.getItem(TOOLS_KEY) === '1'; } catch (e) {}
     $('compTools').style.display = hidden ? 'none' : '';
-    $('btnToolsShow').style.display = hidden ? 'flex' : 'none';   // 显式 flex：设 '' 会回落到 CSS 的 display:none，悬浮球永远出不来
+    document.querySelectorAll('.tools-restore').forEach(function(b){  // 显式 flex：设 '' 会回落到 CSS 的 display:none，悬浮球永远出不来
+      b.style.display = hidden ? 'flex' : 'none';
+    });
   }
   $('btnToolsHide').addEventListener('click', function(){
     try { localStorage.setItem(TOOLS_KEY, '1'); } catch (e) {}
@@ -5359,6 +5741,7 @@
     try { localStorage.setItem(TOOLS_KEY, '0'); } catch (e) {}
     syncToolsBar();
   });
+  $('btnWsRestore').addEventListener('click', openWorkspacePicker);
   syncToolsBar();
   // Ctrl+滚轮：绑在整个画布区域（棋盘格空隙上也生效），并阻止浏览器整页缩放
   var compInner = cvC.parentElement;
@@ -5439,6 +5822,19 @@
     return comp.frames.map(function(f, i){ return { i: i, a: frameArea(f) }; })
       .sort(function(x, y){ return x.a - y.a || y.i - x.i; });
   }
+  function centerSnapRefs(){
+    var el = $('frameCenterSnap');
+    return el && el.checked ? [{ x: comp.W / 2, y: comp.H / 2 }] : [];
+  }
+  function frameSnapGuide(p, pts, th){ return snapGuide(p, pts.concat(centerSnapRefs()), th); }
+  function clampCompPoint(p){
+    return { x: Math.max(0, Math.min(comp.W, p.x)), y: Math.max(0, Math.min(comp.H, p.y)) };
+  }
+  function rectCorners(a, b){
+    var x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x);
+    var y0 = Math.min(a.y, b.y), y1 = Math.max(a.y, b.y);
+    return [{ x:x0, y:y0 }, { x:x1, y:y0 }, { x:x1, y:y1 }, { x:x0, y:y1 }];
+  }
   // 水平/垂直吸附：与任一已有顶点接近对齐（阈值内）时自动贴齐，返回吸附点与辅助线位置
   function snapGuide(p, pts, th){
     th = th || 12;
@@ -5482,13 +5878,14 @@
   // 统一落点吸附：共线吸附后仍保持水平/垂直吸附——沿参考直线找与顶点水平/垂直
   // 对齐的交点（距离投影点 14px 内），命中则吸到交点（既在直线上又对齐）；否则各自单独吸附
   function snapPtSmart(p, prevPts, allVerts, excludeIdx){
-    var hv = snapGuide(p, allVerts);
+    var refs = allVerts.concat(centerSnapRefs());
+    var hv = snapGuide(p, refs);
     var col = snapCollinear(p, prevPts, excludeIdx);
     if (col){
       var cp = col.p, seg = col.seg;
       var dx = seg.x2 - seg.x1, dy = seg.y2 - seg.y1;
       var best = null, bd = 14;
-      allVerts.forEach(function(v){
+      refs.forEach(function(v){
         if (dy){                                          // 直线与水平线 y=v.y 的交点
           var q1 = { x: seg.x1 + dx * (v.y - seg.y1) / dy, y: v.y };
           var d1 = dist(cp, q1);
@@ -5522,6 +5919,25 @@
     if (g.y !== null){ ctx.moveTo(0, g.y); ctx.lineTo(comp.W, g.y); }
     if (g.x !== null){ ctx.moveTo(g.x, 0); ctx.lineTo(g.x, comp.H); }
     ctx.stroke();
+    ctx.restore();
+  }
+  function drawCenterGuides(ctx){
+    var el = $('frameCenterGuide');
+    if (!el || !el.checked) return;
+    var cx = comp.W / 2, cy = comp.H / 2;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(14,165,233,0.55)';
+    ctx.fillStyle = 'rgba(14,165,233,0.9)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([8, 6]);
+    ctx.beginPath();
+    ctx.moveTo(cx, 0); ctx.lineTo(cx, comp.H);
+    ctx.moveTo(0, cy); ctx.lineTo(comp.W, cy);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
   }
   function frameBBox(f){
@@ -5861,6 +6277,7 @@
     drawSplitOverlay(ctx);
     layers.forEach(function(l){ if (l.visible && l.aboveFrames) drawLayer(ctx, l); });   // 置顶层：盖住框线（与导出一致）
     paintTopSpeed(ctx);                            // 可选：速度线画在最上层，不被图片遮挡
+    drawCenterGuides(ctx);                         // 中线辅助：仅编辑期显示，不进入导出
     if (comp.crop && layers[comp.crop.li]){
       if (comp.crop.kind === 'rect') drawCropOverlay(ctx, layers[comp.crop.li]);
       else drawLassoOverlay(ctx, layers[comp.crop.li]);
@@ -6337,7 +6754,16 @@
     // 画框模式（逐段拖拽定顶点）：无顶点时按下即落第一个顶点；已有顶点时按下只记手势，
     // 拖动期间仅显示「上一顶点 → 手指」的直线橡皮筋，松手才落下新顶点
     if (comp.mode === 'frame'){
-      var sp0 = snapGuide(p, comp.frameDraw.pts);
+      if (comp.frameTool === 'rect'){
+        var rp0 = frameSnapGuide(clampCompPoint(p), []);
+        comp.framePress = { p0: rp0.p };
+        comp.frameDraw.pts = rectCorners(rp0.p, rp0.p);
+        comp.frameDraw.hover = null;
+        comp.frameDraw.guide = rp0.g;
+        drawComp();
+        return;
+      }
+      var sp0 = frameSnapGuide(p, comp.frameDraw.pts);
       if (comp.frameDraw.pts.length === 0){
         pushSnap();                                // 每落一个顶点记一步，撤销可逐点回退
         comp.frameDraw.pts.push(sp0.p);            // 第一个顶点：按下即出现
@@ -6463,6 +6889,14 @@
         return;
       }
       if (comp.mode === 'frame'){                    // 画框模式：直线橡皮筋跟手（水平/垂直 + 框间共线吸附）
+        if (comp.frameTool === 'rect' && comp.framePress){
+          var rp1 = frameSnapGuide(clampCompPoint(compPt(e)), [comp.framePress.p0]);
+          comp.frameDraw.pts = rectCorners(comp.framePress.p0, rp1.p);
+          comp.frameDraw.hover = null;
+          comp.frameDraw.guide = rp1.g;
+          drawComp();
+          return;
+        }
         var fq = compPt(e);
         var ptsF = comp.frameDraw.pts;
         var prevsF = ptsF.length ? [ptsF[ptsF.length - 1]] : [];
@@ -6537,6 +6971,27 @@
     cvC.addEventListener(ev, function(e){
       ptouch.delete(e.pointerId);
       if (ptouch.size < 2) pan0 = null;
+      if (comp.mode === 'frame' && comp.framePress && ev === 'pointerup' && comp.frameTool === 'rect'){
+        var rpU = frameSnapGuide(clampCompPoint(compPt(e)), [comp.framePress.p0]);
+        var rp0 = comp.framePress.p0;
+        comp.framePress = null;
+        var rectPts = rectCorners(rp0, rpU.p);
+        comp.frameDraw.pts = [];
+        comp.frameDraw.hover = null;
+        comp.frameDraw.guide = rpU.g;
+        if (dist(rp0, rpU.p) >= 6){
+          pushSnap();                                // 快照不含临时矩形预览，撤销后不会残留
+          comp.frameDraw.pts = rectPts;
+          closeFrameCur();
+          syncFrameBtns();
+          compMsg('矩形框已创建（4 个顶点），可继续画下一个框');
+        } else {
+          comp.frameDraw.pts = [];
+          compMsg('拖动范围太小，未创建矩形框');
+        }
+        drawComp();
+        return;
+      }
       if (comp.mode === 'frame' && comp.framePress && ev === 'pointerup'){   // 画框：松手才定顶点
         var fp = comp.framePress;
         comp.framePress = null;
@@ -6563,6 +7018,7 @@
         drawComp();
       } else if (comp.mode === 'frame'){
         comp.framePress = null;                               // pointercancel：丢弃未松手的顶点
+        if (comp.frameTool === 'rect' && comp.frameDraw) comp.frameDraw.pts = [];
       }
       if (compDrag && compDrag.mode === 'split' && comp.splitOn){     // 分格收尾：沿所画直线把该格一分为二
         var dsp2 = comp.split.drag;
@@ -6608,7 +7064,7 @@
   cvC.addEventListener('pointerleave', function(){
     if (comp.crop && comp.crop.hover){ comp.crop.hover = null; drawComp(); }
     if (comp.frameDraw && comp.frameDraw.hover){ comp.frameDraw.hover = null; drawComp(); }
-    if (comp.framePress) comp.framePress = null;
+    if (comp.framePress && !(comp.mode === 'frame' && comp.frameTool === 'rect')) comp.framePress = null;
     if (comp.crop && comp.crop.eraseHover) comp.crop.eraseHover = null;              // 手指划出画布：清橡皮筋
   });
 
@@ -7227,9 +7683,14 @@
     return true;
   }
   function syncFrameBtns(){
+    var drawing = comp.mode === 'frame' && !comp.splitOn;
     $('btnFrameDraw').style.display = (comp.mode === 'frame' && comp.splitOn) ? 'none' : '';
-    $('btnFrameClose').style.display = comp.mode === 'frame' ? '' : 'none';
+    $('btnRectFrameDraw').style.display = (comp.mode === 'frame' && comp.splitOn) ? 'none' : '';
+    $('btnFrameClose').style.display = (drawing && comp.frameTool !== 'rect') ? '' : 'none';
     $('btnFrameDone').style.display = comp.mode === 'frame' ? '' : 'none';
+    $('btnFrameDraw').classList.toggle('tool-active', drawing && comp.frameTool === 'poly');
+    $('btnRectFrameDraw').classList.toggle('tool-active', drawing && comp.frameTool === 'rect');
+    $('btnGridDraw').classList.toggle('tool-active', !!comp.splitOn);
     var has = comp.mode !== 'frame' && comp.actFrame >= 0 && comp.frames[comp.actFrame];
     $('frameSelBtns').style.display = has ? '' : 'none';
     $('frameFillRow').style.display = has ? '' : 'none';
@@ -7296,16 +7757,22 @@
       box.appendChild(empty);
     }
   }
-  $('btnFrameDraw').addEventListener('click', function(){
+  function enterFrameTool(tool){
     comp.crop = null; $('compCropGroup').style.display = 'none'; syncCompSel();
     comp.mode = 'frame';
+    comp.frameTool = tool;
     comp.frameDraw = { pts: [], hover: null, guide: null };
+    comp.framePress = null;
     comp.actFrame = -1;
     renderFrameList();
     syncFrameBtns();
-    compMsg('画框模式：点击画布落下顶点围框，双击闭合；完成后点「完成画框」退出');
+    compMsg(tool === 'rect'
+      ? '矩形画框：在画布上按住拖动拉出矩形，松开自动闭合；完成后点「完成画框」退出'
+      : '多边形画框：点击画布落下顶点围框，双击闭合；完成后点「完成画框」退出');
     drawComp();
-  });
+  }
+  $('btnFrameDraw').addEventListener('click', function(){ enterFrameTool('poly'); });
+  $('btnRectFrameDraw').addEventListener('click', function(){ enterFrameTool('rect'); });
   $('btnFrameClose').addEventListener('click', function(){
     if (closeFrameCur()){
       syncFrameBtns();
@@ -7727,7 +8194,7 @@
     try { localStorage.setItem(recentKey(id), JSON.stringify(list)); } catch (e) {}
     renderRecents(id);
   }
-  ['color','color2','shadowColor','textStrokeColor','strokeColor1','strokeColor2','fxBurrColor','fxCrackColor','fxImpactColorFrom','fxImpactColorTo','shockLineColor','shockFillColor','heartFillColor','heartStrokeColor','heartShadowColor','bgColor','borderColor','compBgColor','compGrad1','compGrad2','compSpeedColor','frameLineColor','frameFillColor','frameBgColor','frameBgColor2','frameSpeedColor'].forEach(function(id){
+  ['color','color2','shadowColor','textStrokeColor','strokeColor1','strokeColor2','fxBurrColor','fxCrackColor','fxImpactColorFrom','fxImpactColorTo','shockLineColor','shockFillColor','burstFrameFillColor','burstFrameLineColor','heartFillColor','heartFillColor2','heartStrokeColor','heartShadowColor','bgColor','borderColor','compBgColor','compGrad1','compGrad2','compSpeedColor','frameLineColor','frameFillColor','frameBgColor','frameBgColor2','frameSpeedColor'].forEach(function(id){
     var inp = document.getElementById(id);
     if (!inp) return;
     var box = document.createElement('div');
@@ -7761,6 +8228,86 @@
   document.addEventListener('visibilitychange', function(){
     if (document.visibilityState === 'hidden') flushSave();
   });
+  // 中线辅助偏好：开关状态本地保存，仅影响编辑预览与吸附，不进入导出
+  (function initCenterGuides(){
+    ['frameCenterGuide','frameCenterSnap'].forEach(function(id){
+      var el = $(id);
+      if (!el) return;
+      try { var v = localStorage.getItem('btg.' + id); if (v !== null) el.checked = (v === '1'); } catch (e) {}
+      el.addEventListener('change', function(){
+        try { localStorage.setItem('btg.' + id, el.checked ? '1' : '0'); } catch (e) {}
+        drawComp();
+      });
+    });
+  })();
+
+  // 中线辅助开关：偏好本地保存，刷新后保持；仅影响编辑预览与吸附
+  (function initCenterGuides(){
+    ['frameCenterGuide','frameCenterSnap'].forEach(function(id){
+      var el = $(id);
+      if (!el) return;
+      try {
+        var v = localStorage.getItem('btg.' + id);
+        if (v !== null) el.checked = (v === '1');
+      } catch (e) {}
+      el.addEventListener('change', function(){
+        try { localStorage.setItem('btg.' + id, el.checked ? '1' : '0'); } catch (e) {}
+        drawComp();
+      });
+    });
+  })();
+
+  // 表单控件：无显式 label 关联时，用同行标签补 aria-label，方便读屏与键盘操作
+  (function initControlLabels(){
+    var els = document.querySelectorAll('input[id], select[id], textarea[id]');
+    Array.prototype.forEach.call(els, function(el){
+      if (el.type === 'hidden' || el.getAttribute('aria-label') || (el.labels && el.labels.length)) return;
+      var row = el.closest ? el.closest('.row') : null;
+      if (!row) return;
+      var label = row.querySelector('label');
+      if (!label) return;
+      var text = (label.textContent || '').replace(/\s+/g, ' ').trim();
+      if (text && text.length <= 30) el.setAttribute('aria-label', text);
+    });
+  })();
+
+  // 参数分组折叠：效果类默认收起，状态记在本地；导出分组保持固定不折叠
+  (function initGroupCollapse(){
+    var KEY = 'btg.groupCollapsed', saved = {};
+    var defaults = { fxGroup:true, tailGroup:true, shockGroup:true, burstFrameEffectGroup:true, heartGroup:true };
+    try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) {}
+    var groups = document.querySelectorAll('.panel > .group, .comp-panel > .group');
+    Array.prototype.forEach.call(groups, function(g, i){
+      if (g.classList.contains('export-group')) return;
+      var title = null;
+      for (var c = 0; c < g.children.length; c++){
+        if (g.children[c].classList && g.children[c].classList.contains('gt')){ title = g.children[c]; break; }
+      }
+      if (!title) return;
+      var key = g.id || ('group-' + i);
+      var collapsed = Object.prototype.hasOwnProperty.call(saved, key) ? !!saved[key] : !!defaults[key];
+      g.classList.add('collapsible');
+      title.setAttribute('role', 'button');
+      title.setAttribute('aria-expanded', String(!collapsed));
+      title.tabIndex = 0;
+      function apply(){
+        g.classList.toggle('collapsed', collapsed);
+        title.setAttribute('aria-expanded', String(!collapsed));
+      }
+      function toggle(){
+        collapsed = !collapsed;
+        apply();
+        saved[key] = collapsed;
+        try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {}
+      }
+      title.addEventListener('click', toggle);
+      title.addEventListener('keydown', function(e){
+        if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); toggle(); }
+      });
+      apply();
+    });
+  })();
+
   restoreProject();                        // 启动时恢复上次自动保存的制作记录
 })();
 </script>
